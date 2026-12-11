@@ -17,7 +17,7 @@ import { useUi } from "../stores/ui";
 import { BackupSection } from "./BackupSection";
 import { PlaybackSection } from "./PlaybackSection";
 import { SpotifyImport } from "./SpotifyImport";
-import { AccentPicker, LayoutSection } from "./CustomizeSection";
+import { AccentPicker, LayoutSection, PalettePicker } from "./CustomizeSection";
 import { Modal } from "./Modal";
 
 function Segmented<T extends string>({
@@ -150,6 +150,7 @@ export function SettingsDialog() {
               ["light", <><SunIcon size={15} /> {t.settings.light}</>],
             ]}
           />
+          <PalettePicker />
           <AccentPicker />
         </section>
 

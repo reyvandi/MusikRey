@@ -452,6 +452,8 @@ export const en = {
   customize: {
     accent: "Accent color",
     customColor: "Custom color",
+    palette: "Color palette",
+    paletteDefault: "Default",
     colors: {
       volt: "Volt",
       mint: "Mint",

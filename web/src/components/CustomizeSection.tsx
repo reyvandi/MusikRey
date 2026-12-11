@@ -2,8 +2,55 @@ import { CheckIcon, PaletteIcon } from "@phosphor-icons/react";
 import { useT } from "../i18n";
 import { inkFor } from "../lib/accent";
 import { cn } from "../lib/format";
+import { DEFAULT_PALETTE, DEFAULT_SWATCH, PALETTES, type PaletteId, type PaletteMode } from "../palettes";
 import { ACCENTS, useAppearance } from "../stores/appearance";
 import { useUi } from "../stores/ui";
+
+/** A round swatch split evenly between the colours, clockwise. */
+const swatchBackground = (colors: readonly string[]) =>
+  colors.length < 2
+    ? (colors[0] ?? "transparent")
+    : `conic-gradient(${colors.map((c, i) => `${c} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(", ")})`;
+
+/** Theme palettes listed in palettes.ts, plus "Default" (Musike's own look). */
+export function PalettePicker() {
+  const t = useT();
+  const palette = useAppearance((s) => s.palette);
+  const set = useAppearance((s) => s.set);
+  const options: { id: PaletteId; name: string; mode?: PaletteMode; swatch: readonly string[] }[] = [
+    { id: DEFAULT_PALETTE, name: t.customize.paletteDefault, swatch: DEFAULT_SWATCH },
+    ...PALETTES,
+  ];
+
+  return (
+    <div className="flex flex-col gap-2 pt-1">
+      <p className="text-[13px] text-fg-2">{t.customize.palette}</p>
+      <div role="radiogroup" aria-label={t.customize.palette} className="flex flex-wrap gap-2">
+        {options.map(({ id, name, mode, swatch }) => {
+          const on = palette === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              title={mode ? `${name} · ${mode === "dark" ? t.settings.dark : t.settings.light}` : name}
+              onClick={() => set({ palette: id })}
+              className={cn(
+                "flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-[13px] font-medium ring-1 transition-colors",
+                on ? "bg-accent-soft text-accent-text ring-accent/40" : "text-fg-2 ring-line hover:text-fg",
+              )}
+            >
+              <span aria-hidden="true" className="size-6 shrink-0 rounded-full ring-1 ring-line-strong" style={{ background: swatchBackground(swatch) }} />
+              {name}
+              {on && <CheckIcon size={14} weight="bold" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 /** Ready-made accent swatches plus any colour from the system picker. */
 export function AccentPicker() {

@@ -29,6 +29,12 @@
         var a = JSON.parse(localStorage.getItem("musike:appearance") || "{}");
         if (a.compactSidebar === true) document.documentElement.dataset.rail = "compact";
         if (a.texture === false) document.documentElement.dataset.texture = "off";
+        // Theme palette (src/palettes.ts) and its base theme, saved by stores/appearance.ts. Last: it may change data-theme.
+        var p = JSON.parse(localStorage.getItem("musike:palette") || "null");
+        if (p && /^[a-z0-9-]+$/.test(p.id) && (p.mode === "light" || p.mode === "dark")) {
+          document.documentElement.dataset.palette = p.id;
+          document.documentElement.dataset.theme = p.mode;
+        }
       } catch (e) {}
     </script>
   </head>

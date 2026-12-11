@@ -1,0 +1,56 @@
+/*
+ * Palette tema kustom Musike.
+ *
+ * Setiap palette = satu blok :root[data-palette="<id>"] yang menimpa variabel warna tema dari styles.css.
+ * Id di selector HARUS sama dengan entri di palettes.ts (di sana juga nama, mode dasar, dan warna swatch).
+ *
+ * Catatan:
+ * - Selector :root[data-palette="..."] sengaja dipakai: lebih kuat dari tema bawaan di styles.css,
+ *   tapi tetap kalah dari aksen kustom yang dipilih pengguna di Settings (lihat lib/accent.ts).
+ *   Jadi variabel --accent* di sini hanya tampil selama aksen di Settings masih default (Volt).
+ * - Variabel yang tidak ditulis di blok palette memakai nilai tema bawaan sesuai mode dasarnya.
+ * - Warna boleh pakai format CSS apa pun: #hex, rgb(), hsl(), oklch().
+ * - Tailwind light: dan pengaturan bawaan browser (scrollbar, input) mengikuti mode dasar di palettes.ts.
+ */
+
+/* ---------- Contoh gelap (mode dasar: dark). Warnanya sama dengan tema gelap asli Musike. ---------- */
+:root[data-palette="contoh-gelap"] {
+  --bg: #0b0c0f; /* Latar paling belakang aplikasi, di belakang semua panel */
+  --surface-1: #121318; /* Permukaan 1: kulit luar panel "pulau" (player bar, dialog), kartu pengaturan */
+  --surface-2: #181a20; /* Permukaan 2: isi dalam panel pulau, tile dan kartu konten */
+  --surface-3: #20232b; /* Permukaan 3: tombol sekunder, chip, hover baris lagu */
+  --surface-4: #2a2e38; /* Permukaan 4: item aktif (menu samping, tab), jalur slider, switch mati */
+  --line: rgb(255 255 255 / 0.07); /* Garis tipis: border kartu, pemisah antar baris */
+  --line-strong: rgb(255 255 255 / 0.12); /* Garis tegas: border input, menu, toast, kotak shortcut */
+  --fg: #eceef2; /* Teks utama: judul, nama lagu */
+  --fg-2: #9ba1ad; /* Teks sekunder: nama artis, label, ikon biasa */
+  --fg-3: #6b717d; /* Teks redup: keterangan kecil, durasi, placeholder */
+  --accent: #c3ec52; /* Aksen: tombol utama (Play), switch aktif, slider, garis fokus keyboard */
+  --accent-ink: #0b0c0f; /* Teks/ikon DI ATAS warna aksen (mis. ikon di tombol Play) */
+  --accent-text: #c3ec52; /* Aksen sebagai teks di atas permukaan (lagu yang diputar, menu aktif); jaga kontras */
+  --accent-soft: rgb(195 236 82 / 0.12); /* Latar aksen transparan: chip terpilih, badge */
+  --highlight: rgb(255 255 255 / 0.06); /* Kilau tipis di tepi atas panel pulau dan tombol terpilih */
+  --scrim: rgb(5 6 8 / 0.72); /* Lapisan gelap di belakang dialog, menu, dan sheet */
+  --danger: #ff7a6b; /* Bahaya: pesan error, tombol hapus */
+}
+
+/* ---------- Contoh terang (mode dasar: light). Warnanya sama dengan tema terang asli Musike. ---------- */
+:root[data-palette="contoh-terang"] {
+  --bg: #e9ebef; /* Latar paling belakang aplikasi, di belakang semua panel */
+  --surface-1: #ffffff; /* Permukaan 1: kulit luar panel "pulau" (player bar, dialog), kartu pengaturan */
+  --surface-2: #f2f3f6; /* Permukaan 2: isi dalam panel pulau, tile dan kartu konten */
+  --surface-3: #e4e7ec; /* Permukaan 3: tombol sekunder, chip, hover baris lagu */
+  --surface-4: #d6dae1; /* Permukaan 4: item aktif (menu samping, tab), jalur slider, switch mati */
+  --line: rgb(15 18 25 / 0.08); /* Garis tipis: border kartu, pemisah antar baris */
+  --line-strong: rgb(15 18 25 / 0.14); /* Garis tegas: border input, menu, toast, kotak shortcut */
+  --fg: #12141a; /* Teks utama: judul, nama lagu */
+  --fg-2: #555b67; /* Teks sekunder: nama artis, label, ikon biasa */
+  --fg-3: #7d8390; /* Teks redup: keterangan kecil, durasi, placeholder */
+  --accent: #c3ec52; /* Aksen: tombol utama (Play), switch aktif, slider, garis fokus keyboard */
+  --accent-ink: #0b0c0f; /* Teks/ikon DI ATAS warna aksen (mis. ikon di tombol Play) */
+  --accent-text: #4a6300; /* Aksen sebagai teks di atas permukaan; di tema terang dibuat lebih gelap agar terbaca */
+  --accent-soft: rgb(110 150 0 / 0.12); /* Latar aksen transparan: chip terpilih, badge */
+  --highlight: rgb(255 255 255 / 0.8); /* Kilau tipis di tepi atas panel pulau dan tombol terpilih */
+  --scrim: rgb(20 22 28 / 0.45); /* Lapisan gelap di belakang dialog, menu, dan sheet */
+  --danger: #c4372a; /* Bahaya: pesan error, tombol hapus */
+}

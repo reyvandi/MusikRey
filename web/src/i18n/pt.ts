@@ -435,6 +435,8 @@ export const pt: Messages = {
   customize: {
     accent: "Cor de destaque",
     customColor: "Cor personalizada",
+    palette: "Paleta de cores",
+    paletteDefault: "Padrão",
     colors: {
       volt: "Volt",
       mint: "Menta",

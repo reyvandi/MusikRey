@@ -1,9 +1,13 @@
 import { create } from "zustand";
 import { accentCss, DEFAULT_ACCENT, isHex } from "../lib/accent";
+import { DEFAULT_PALETTE, findPalette, isPaletteId, type PaletteId } from "../palettes";
+import { useUi } from "./ui";
 
 /** How the app looks and what it shows, per device. The Now Playing panel lives in the UI store (it has a button too). */
 export interface Appearance {
   accent: string;
+  /** A theme palette from palettes.ts, or "default" for Musike's own look. */
+  palette: PaletteId;
   sidebarPlaylists: boolean;
   compactSidebar: boolean;
   albumColumn: boolean;
@@ -15,6 +19,7 @@ export interface Appearance {
 
 export const DEFAULT_APPEARANCE: Appearance = {
   accent: DEFAULT_ACCENT,
+  palette: DEFAULT_PALETTE,
   sidebarPlaylists: true,
   compactSidebar: false,
   albumColumn: true,
@@ -39,14 +44,17 @@ export const ACCENTS = [
 const KEY = "musike:appearance";
 // The accent CSS itself, so index.html can apply it before the app loads (no flash of the default colour).
 const CSS_KEY = "musike:accent-css";
+// The palette's id and base theme, so index.html can set data-palette and data-theme before the app loads.
+const PALETTE_KEY = "musike:palette";
 
 /** Keeps only known keys with the right types: the value may come from an old version or a backup file. */
 export function cleanAppearance(input: unknown): Appearance {
   const v = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const out: Appearance = { ...DEFAULT_APPEARANCE };
   if (isHex(v.accent)) out.accent = v.accent.toLowerCase();
+  if (isPaletteId(v.palette)) out.palette = v.palette;
   for (const k of Object.keys(DEFAULT_APPEARANCE) as (keyof Appearance)[]) {
-    if (k !== "accent" && typeof v[k] === "boolean") (out[k] as boolean) = v[k];
+    if (k !== "accent" && k !== "palette" && typeof v[k] === "boolean") (out[k] as boolean) = v[k];
   }
   return out;
 }
@@ -59,7 +67,28 @@ function read(): Appearance {
   }
 }
 
-/** Applies what CSS needs: the accent colours and two switches read by stylesheets (compact rail, texture). */
+/**
+ * Sets data-palette on <html>. A palette is built on one theme, so picking it also switches Dark/Light
+ * (through the UI store: that keeps the saved theme, the desktop window buttons and the Android bars in step).
+ */
+function applyPalette(id: PaletteId) {
+  const root = document.documentElement;
+  const palette = findPalette(id);
+  const changed = (root.dataset.palette ?? DEFAULT_PALETTE) !== (palette?.id ?? DEFAULT_PALETTE);
+  if (palette) root.dataset.palette = palette.id;
+  else delete root.dataset.palette;
+  if (palette && useUi.getState().theme !== palette.mode) useUi.getState().setTheme(palette.mode);
+  // The browser and status bar colour follows the palette's background (setTheme only knows Musike's own two).
+  // Next frame: at startup the stylesheet may not be in yet (dev server).
+  if (palette || changed) {
+    requestAnimationFrame(() => {
+      const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+      if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
+    });
+  }
+}
+
+/** Applies what CSS needs: the accent colours, the palette and two switches read by stylesheets (compact rail, texture). */
 function apply(a: Appearance) {
   const root = document.documentElement;
   const custom = a.accent !== DEFAULT_ACCENT;
@@ -75,10 +104,14 @@ function apply(a: Appearance) {
   else delete root.dataset.rail;
   if (a.texture) delete root.dataset.texture;
   else root.dataset.texture = "off";
+  applyPalette(a.palette);
   try {
     localStorage.setItem(KEY, JSON.stringify(a));
     if (custom) localStorage.setItem(CSS_KEY, accentCss(a.accent));
     else localStorage.removeItem(CSS_KEY);
+    const palette = findPalette(a.palette);
+    if (palette) localStorage.setItem(PALETTE_KEY, JSON.stringify({ id: palette.id, mode: palette.mode }));
+    else localStorage.removeItem(PALETTE_KEY);
   } catch {
     /* private mode */
   }
@@ -105,6 +138,13 @@ export const useAppearance = create<AppearanceState>((set, get) => ({
     set({ ...DEFAULT_APPEARANCE });
   },
 }));
+
+// Picking Dark or Light in Settings while a palette built on the other theme is on: back to Musike's own look.
+useUi.subscribe((s, prev) => {
+  if (s.theme === prev.theme) return;
+  const palette = findPalette(document.documentElement.dataset.palette);
+  if (palette && palette.mode !== s.theme) useAppearance.getState().set({ palette: DEFAULT_PALETTE });
+});
 
 /** The current preferences without the store's functions (for backups). */
 export function currentAppearance(): Appearance {
