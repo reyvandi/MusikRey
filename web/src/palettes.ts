@@ -31,6 +31,13 @@ export const PALETTES = [
     mode: "light",
     swatch: ["#e9ebef", "#ffffff", "#12141a", "#c3ec52"],
   },
+
+  {
+    id: "orbit",
+    name: "Orbit",
+    mode: "dark",
+    swatch: ["#08070c", "#28233a", "#c084fc", "#f472b6"],
+  },
 ] as const satisfies readonly Palette[];
 
 /* ----- Di bawah ini tidak perlu diubah saat menambah palette. ----- */
@@ -49,3 +56,4 @@ export const findPalette = (id: string | undefined): Palette | undefined => LIST
 
 export const isPaletteId = (v: unknown): v is PaletteId =>
   v === DEFAULT_PALETTE || (typeof v === "string" && LIST.some((p) => p.id === v));
+

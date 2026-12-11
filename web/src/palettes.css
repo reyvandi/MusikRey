@@ -54,3 +54,24 @@
   --scrim: rgb(20 22 28 / 0.45); /* Lapisan gelap di belakang dialog, menu, dan sheet */
   --danger: #c4372a; /* Bahaya: pesan error, tombol hapus */
 }
+
+/* ---------- Orbit (mode dasar: dark) ---------- */
+:root[data-palette="orbit"] {
+  --bg: #08070c;
+  --surface-1: #15121f;
+  --surface-2: #1e1a2c;
+  --surface-3: #28233a;
+  --surface-4: #312c47;
+  --line: rgb(200 180 255 / 0.10);
+  --line-strong: rgb(200 180 255 / 0.16);
+  --fg: #f3f5f8;
+  --fg-2: #9c95b2;
+  --fg-3: #6e6884;
+  --accent: #c084fc;
+  --accent-ink: #ffffff;
+  --accent-text: #c084fc;
+  --accent-soft: rgb(192 132 252 / 0.14);
+  --highlight: rgb(255 255 255 / 0.06);
+  --scrim: rgb(8 7 12 / 0.72);
+  --danger: #ff5470;
+}
