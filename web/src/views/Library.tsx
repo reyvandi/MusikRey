@@ -1,4 +1,4 @@
-import { ClockCounterClockwiseIcon, DatabaseIcon, HeartIcon, ListIcon, PlusIcon } from "@phosphor-icons/react";
+import { ClockCounterClockwiseIcon, DatabaseIcon, DownloadSimpleIcon, HeartIcon, ListIcon, PlusIcon } from "@phosphor-icons/react";
 import type React from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -9,6 +9,7 @@ import { PageHeader } from "../components/Page";
 import { useT } from "../i18n";
 import { paths } from "../lib/routes";
 import { markFlight } from "../lib/flight";
+import { downloadsAvailable, formatBytes, totalBytes, useDownloads } from "../lib/downloads";
 import { IconButton } from "../components/IconButton";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
@@ -36,6 +37,7 @@ function SmallTile({ to, icon, name, sub }: { to?: string; icon: React.ReactNode
 export default function Library() {
   const { favorites, playlists, history, createPlaylist } = useLibrary();
   const [creating, setCreating] = useState(false);
+  const downloads = useDownloads((s) => s.items);
   const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const navigate = useNavigate();
   const t = useT();
@@ -81,6 +83,19 @@ export default function Library() {
           <SmallTile icon={<ListIcon size={19} />} name={t.library.playlists} sub={t.library.playlistsCount(playlists.length)} />
         </div>
 
+        {downloadsAvailable && (
+          <Link to={paths.downloads} className="press card flex items-center gap-4 rounded-[30px] p-3.5">
+            <span className="grad grid size-14 shrink-0 place-items-center rounded-full shadow-[0_10px_24px_-10px_var(--accent)]">
+              <DownloadSimpleIcon size={24} weight="bold" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[16px] font-bold tracking-tight">{t.downloads.title}</span>
+              <span className="block truncate text-[13px] text-fg-2 tabular-nums">
+                {t.downloads.used(formatBytes(totalBytes(downloads)), Object.keys(downloads).length)}
+              </span>
+            </span>
+          </Link>
+        )}
         <Link to={paths.recap} className="press card flex items-center gap-4 rounded-[30px] p-3.5">
           <span className="relative size-14 shrink-0 rounded-full bg-[conic-gradient(from_0deg,#c084fc,#f472b6,#fb923c,#34d399,#22d3ee,#c084fc)]">
             <span className="absolute inset-[38%] rounded-full bg-bg" />

@@ -1,4 +1,12 @@
-import { ClockIcon, DotsThreeIcon, HeartIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  CircleNotchIcon,
+  ClockIcon,
+  DotsThreeIcon,
+  HeartIcon,
+  VideoCameraIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { memo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { TOUCH, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
@@ -10,6 +18,8 @@ import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
 import { ArtistLink } from "./ArtistLink";
 import { Vinyl } from "./Artwork";
+import { downloadsAvailable, useDownloads } from "../lib/downloads";
+import { useOnline } from "../hooks/useOnline";
 import { Equalizer } from "./Brand";
 import { Check, pressedOn, SelectedCount, SelectionBar, Short } from "./Selection";
 
@@ -44,6 +54,10 @@ const TrackRow = memo(function TrackRow({
   const isCurrent = usePlayer((s) => selectCurrent(s)?.id === track.id);
   const isPlaying = usePlayer((s) => s.status === "playing" || s.status === "loading");
   const isFavorite = useLibrary((s) => s.favorites.some((t) => t.id === track.id));
+  const dl = useDownloads((s) => (s.items[track.id] ? "done" : s.progress[track.id]));
+  const online = useOnline();
+  // Offline, only downloaded songs can play: the others fade back.
+  const unavailable = downloadsAvailable && !online && dl !== "done";
   const toggleFavorite = useLibrary((s) => s.toggleFavorite);
   const openMenu = useUi((s) => s.openMenu);
   const art = useRef<HTMLDivElement>(null);
@@ -80,6 +94,7 @@ const TrackRow = memo(function TrackRow({
       className={cn(
         "row-in group relative grid items-center gap-3.5 rounded-full py-1.5 pr-1 pl-1.5 transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-spring)] select-none hover:bg-[var(--card)] active:scale-[0.985] active:bg-[var(--card-2)] active:duration-100 md:px-3 [-webkit-touch-callout:none]",
         isCurrent && "card bg-[var(--card-2)]! shadow-[inset_0_0_0_1px_var(--line-strong),0_10px_30px_-16px_var(--accent)]",
+        unavailable && "opacity-40",
         checks
           ? showAlbum
             ? "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto] lg:grid-cols-[auto_28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
@@ -122,6 +137,13 @@ const TrackRow = memo(function TrackRow({
           {track.title}
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-fg-2">
+          {/* MusicRey: on the phone, downloaded (✓), downloading (%), queued or failed. */}
+          {dl === "done" && <CheckCircleIcon size={14} weight="fill" className="shrink-0 text-accent-text" aria-label={t.downloads.downloaded} />}
+          {typeof dl === "number" && (
+            <span className="shrink-0 text-[11px] font-semibold text-accent-text tabular-nums">{Math.round(dl * 100)}%</span>
+          )}
+          {dl === "queued" && <CircleNotchIcon size={13} className="shrink-0 animate-spin text-fg-3" aria-label={t.downloads.queued} />}
+          {dl === "error" && <WarningCircleIcon size={14} className="shrink-0 text-danger" />}
           {track.kind === "video" && <VideoCameraIcon size={13} className="shrink-0 text-fg-3" aria-label={t.common.video} />}
           {/* On phones the whole row plays; there the artist is one tap away in the row's menu. */}
           <ArtistLink track={track} className="relative z-10 truncate md:pointer-events-auto" />

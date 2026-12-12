@@ -16,6 +16,8 @@ import { useSystem } from "../stores/system";
 import { useUi } from "../stores/ui";
 import { BackupSection } from "./BackupSection";
 import { PlaybackSection } from "./PlaybackSection";
+import { DownloadsSection } from "./DownloadsSection";
+import { downloadsAvailable } from "../lib/downloads";
 import { SpotifyImport } from "./SpotifyImport";
 import { AccentPicker, LayoutSection, PalettePicker } from "./CustomizeSection";
 import { Modal } from "./Modal";
@@ -183,6 +185,8 @@ export function SettingsDialog() {
         </section>
 
         <PlaybackSection />
+
+        {downloadsAvailable && <DownloadsSection />}
 
         <LayoutSection />
 

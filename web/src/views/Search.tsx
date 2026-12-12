@@ -8,6 +8,7 @@ import {
   PlayIcon,
   PlaylistIcon,
   WarningCircleIcon,
+  WifiSlashIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +27,8 @@ import { paths } from "../lib/routes";
 import type { AlbumCard, ArtistCard, Track } from "../lib/types";
 import { usePlayer } from "../player/player";
 import { useAppearance } from "../stores/appearance";
+import { downloadsAvailable } from "../lib/downloads";
+import { useOnline } from "../hooks/useOnline";
 import { parseList } from "./BatchSearch";
 
 const RECENT_KEY = "musike:recent-searches";
@@ -99,7 +102,10 @@ export default function Search() {
   const [results, setResults] = useState<Track[] | null>(null);
   const [albums, setAlbums] = useState<AlbumCard[] | null>(null);
   const [artists, setArtists] = useState<ArtistCard[] | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [state, setState] = useState<"idle" | "loading" | "ok" | "error" | "offline">("idle");
+  // MusicRey: on the phone without internet, searching can't work; say so and point to the downloads.
+  const online = useOnline();
+  const offline = downloadsAvailable && !online;
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [recent, setRecent] = useState(readRecent);
@@ -143,6 +149,10 @@ export default function Search() {
   }, [text]);
 
   useEffect(() => {
+    if (offline) {
+      setState("offline");
+      return;
+    }
     if (!q) {
       setResults(null);
       setAlbums(null);
@@ -185,7 +195,7 @@ export default function Search() {
         setState("error");
       });
     return () => ctrl.abort();
-  }, [q, kind, retry]);
+  }, [q, kind, retry, offline]);
 
   useEffect(() => {
     const term = text.trim();
@@ -407,6 +417,19 @@ export default function Search() {
               <p className="px-1 py-6 text-sm text-fg-2">{t.search.linkError}</p>
             )}
           </div>
+        )}
+
+        {state === "offline" && (
+          <EmptyState
+            icon={<WifiSlashIcon size={28} />}
+            title={t.downloads.offline}
+            body={t.downloads.offlineSearch}
+            action={
+              <Link to={paths.downloads} className="press grad mt-2 h-11 rounded-full px-6 text-sm leading-[44px] font-semibold">
+                {t.downloads.openDownloads}
+              </Link>
+            }
+          />
         )}
 
         {!linkId && state === "loading" && <TrackListSkeleton />}

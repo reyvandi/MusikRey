@@ -10,6 +10,7 @@ export const paths = {
   lyrics: "/lyrics",
   library: "/library",
   recap: "/recap",
+  downloads: "/downloads",
   favorites: "/favorites",
   history: "/history",
   playlist: (id: string) => `/playlist/${id}`,

@@ -1,6 +1,9 @@
 import {
   ArrowSquareOutIcon,
+  CheckCircleIcon,
   CheckSquareIcon,
+  CircleNotchIcon,
+  DownloadSimpleIcon,
   HeartIcon,
   ListPlusIcon,
   MicrophoneStageIcon,
@@ -21,6 +24,7 @@ import { paths } from "../lib/routes";
 import { usePlayer } from "../player/player";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
+import { download, downloadsAvailable, removeDownload, useDownloads } from "../lib/downloads";
 import { Artwork } from "./Artwork";
 
 function Item({ icon, children, onClick, danger }: { icon: ReactNode; children: ReactNode; onClick: () => void; danger?: boolean }) {
@@ -46,6 +50,12 @@ export function TrackMenu() {
   const close = useUi((s) => s.closeMenu);
   const openAddToPlaylist = useUi((s) => s.openAddToPlaylist);
   const isFavorite = useLibrary((s) => (menu ? s.favorites.some((t) => t.id === menu.track.id) : false));
+  const downloadState = useDownloads((s) => {
+    if (!menu) return "none";
+    if (s.items[menu.track.id]) return "done";
+    const p = s.progress[menu.track.id];
+    return p === "error" ? "error" : p !== undefined ? "busy" : "none";
+  });
   const isMd = useMediaQuery(MD);
   const box = useRef<HTMLDivElement>(null);
   const t = useT();
@@ -109,6 +119,19 @@ export function TrackMenu() {
       <Item icon={<PlaylistIcon size={18} />} onClick={() => openAddToPlaylist([menu.track])}>
         {t.trackMenu.addToPlaylist}
       </Item>
+      {downloadsAvailable &&
+        (downloadState === "done" ? (
+          <Item icon={<CheckCircleIcon size={18} weight="fill" className="text-accent-text" />} onClick={run(() => void removeDownload(menu.track.id))}>
+            {t.downloads.remove}
+          </Item>
+        ) : (
+          <Item
+            icon={downloadState === "busy" ? <CircleNotchIcon size={18} className="animate-spin" /> : <DownloadSimpleIcon size={18} />}
+            onClick={run(() => download([menu.track]))}
+          >
+            {downloadState === "busy" ? t.downloads.queued : downloadState === "error" ? `${t.downloads.download} · ${t.downloads.retry}` : t.downloads.download}
+          </Item>
+        ))}
       {menu.playlistId && (
         <Item
           danger

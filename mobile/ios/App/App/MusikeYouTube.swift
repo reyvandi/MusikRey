@@ -51,8 +51,21 @@ final class MusikeYouTube: NSObject, WKScriptMessageHandler {
 
     // MARK: - The two requests
 
-    /// The player, with a visitor id YouTube accepts.
-    private func resolve(videoId: String, lang: String, region: String, done: @escaping ([String: Any]) -> Void) {
+    /// The player, with a visitor id YouTube accepts. MusicRey: a downloaded track plays from its file, no network.
+    func resolve(videoId: String, lang: String, region: String, skipLocal: Bool = false, done: @escaping ([String: Any]) -> Void) {
+        if !skipLocal, let local = MusicReyStore.local(videoId) {
+            let duration = Self.int(local.info["duration"])
+            MusikeAudio.remember(url: local.url.absoluteString, duration: Double(duration))
+            done([
+                "url": local.url.absoluteString,
+                "mime": local.info["mime"] as? String ?? "audio/mp4",
+                "title": local.info["title"] as? String ?? "",
+                "duration": duration,
+                "client": "local",
+                "tried": "downloaded file",
+            ])
+            return
+        }
         visitor(lang: lang, region: region) { [weak self] visitorData in
             guard let self else { return }
             self.tryClient(videoId: videoId, visitorData: visitorData, lang: lang, region: region, at: 0, tried: [], done: done)
@@ -176,5 +189,197 @@ final class MusikeYouTube: NSObject, WKScriptMessageHandler {
         if let s = value as? String { return Int(s) ?? 0 }
         if let n = value as? NSNumber { return n.intValue }
         return 0
+    }
+}
+
+// MARK: - MusicRey: downloads for offline listening
+
+/// Where downloaded tracks live: Application Support (iOS keeps it, unlike Caches), excluded from iCloud backup.
+/// Each track is "<id>.m4a" plus "<id>.json" with its title, length and format.
+enum MusicReyStore {
+    private static let idPattern = try! NSRegularExpression(pattern: "^[A-Za-z0-9_-]{11}$")
+
+    static func valid(_ id: String) -> Bool {
+        idPattern.firstMatch(in: id, range: NSRange(id.startIndex..., in: id)) != nil
+    }
+
+    static var dir: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        var url = base.appendingPathComponent("MusicRey/downloads", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+        }
+        return url
+    }
+
+    static func audio(_ id: String) -> URL { dir.appendingPathComponent("\(id).m4a") }
+    static func meta(_ id: String) -> URL { dir.appendingPathComponent("\(id).json") }
+
+    /// The downloaded file and what was saved about it, when this track was downloaded.
+    static func local(_ id: String) -> (url: URL, info: [String: Any])? {
+        guard valid(id) else { return nil }
+        let file = audio(id)
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        var info: [String: Any] = [:]
+        if let data = try? Data(contentsOf: meta(id)),
+           let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            info = json
+        }
+        return (file, info)
+    }
+
+    static func size(_ url: URL) -> Int {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attributes?[.size] as? NSNumber)?.intValue ?? 0
+    }
+
+    /// Every downloaded track: id and size in bytes.
+    static func list() -> [[String: Any]] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        return files
+            .filter { $0.pathExtension == "m4a" }
+            .map { ["id": $0.deletingPathExtension().lastPathComponent, "bytes": size($0)] }
+    }
+
+    static func remove(_ id: String) {
+        guard valid(id) else { return }
+        try? FileManager.default.removeItem(at: audio(id))
+        try? FileManager.default.removeItem(at: meta(id))
+    }
+
+    static func removeAll() {
+        for item in list() {
+            if let id = item["id"] as? String { remove(id) }
+        }
+    }
+}
+
+/// The `musicreyDownload` bridge: { req, op: "download" | "delete" | "deleteAll" | "list", id?, lang?, region? }.
+/// Answers through window.__musicreyDownload(req, result); progress through window.__musicreyDownloadProgress(id, 0…1).
+final class MusicReyDownloads: NSObject, WKScriptMessageHandler, URLSessionDownloadDelegate {
+    private weak var webView: WKWebView?
+    private weak var youtube: MusikeYouTube?
+    /// Download task id → (request number, track id, what to save next to the file).
+    private var jobs: [Int: (req: Int, id: String, meta: [String: Any])] = [:]
+    private var lastProgress: [Int: Double] = [:]
+    private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: OperationQueue.main)
+
+    func attach(_ webView: WKWebView?, youtube: MusikeYouTube) {
+        self.webView = webView
+        self.youtube = youtube
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "musicreyDownload",
+              let body = message.body as? [String: Any],
+              let req = body["req"] as? Int,
+              let op = body["op"] as? String
+        else { return }
+        let id = body["id"] as? String ?? ""
+        switch op {
+        case "list":
+            reply(req, ["items": MusicReyStore.list()])
+        case "delete":
+            MusicReyStore.remove(id)
+            reply(req, ["ok": true])
+        case "deleteAll":
+            MusicReyStore.removeAll()
+            reply(req, ["ok": true])
+        case "download":
+            download(req: req, id: id, lang: body["lang"] as? String ?? "en", region: body["region"] as? String ?? "US")
+        default:
+            reply(req, ["error": "Unknown operation \(op)"])
+        }
+    }
+
+    private func download(req: Int, id: String, lang: String, region: String) {
+        guard MusicReyStore.valid(id) else {
+            reply(req, ["error": "Invalid track id"])
+            return
+        }
+        if let local = MusicReyStore.local(id) {
+            reply(req, ["ok": true, "bytes": MusicReyStore.size(local.url), "already": true])
+            return
+        }
+        guard let youtube else {
+            reply(req, ["error": "Resolver unavailable"])
+            return
+        }
+        youtube.resolve(videoId: id, lang: lang, region: region, skipLocal: true) { [weak self] result in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                guard let link = result["url"] as? String, let url = URL(string: link) else {
+                    let reason = result["error"] as? String ?? "No stream"
+                    NSLog("MusicRey download %@ failed: %@ (%@)", id, reason, result["tried"] as? String ?? "")
+                    self.reply(req, ["error": reason, "tried": result["tried"] as? String ?? ""])
+                    return
+                }
+                var request = URLRequest(url: url)
+                request.setValue("bytes=0-", forHTTPHeaderField: "Range")
+                let task = self.session.downloadTask(with: request)
+                self.jobs[task.taskIdentifier] = (req, id, [
+                    "title": result["title"] as? String ?? "",
+                    "duration": result["duration"] ?? 0,
+                    "mime": result["mime"] as? String ?? "audio/mp4",
+                    "client": result["client"] as? String ?? "",
+                ])
+                NSLog("MusicRey download %@ started (%@)", id, result["client"] as? String ?? "")
+                task.resume()
+            }
+        }
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard let job = jobs[downloadTask.taskIdentifier], totalBytesExpectedToWrite > 0 else { return }
+        let fraction = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+        // At most every 5 %, so the web view isn't flooded.
+        if fraction - (lastProgress[downloadTask.taskIdentifier] ?? 0) < 0.05 && fraction < 1 { return }
+        lastProgress[downloadTask.taskIdentifier] = fraction
+        webView?.evaluateJavaScript("window.__musicreyDownloadProgress && window.__musicreyDownloadProgress(\"\(job.id)\", \(fraction))")
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        guard let job = jobs[downloadTask.taskIdentifier] else { return }
+        let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 || status == 206 else {
+            jobs[downloadTask.taskIdentifier] = nil
+            reply(job.req, ["error": "HTTP \(status) from YouTube"])
+            return
+        }
+        let target = MusicReyStore.audio(job.id)
+        do {
+            try? FileManager.default.removeItem(at: target)
+            try FileManager.default.moveItem(at: location, to: target)
+            var meta = job.meta
+            let bytes = MusicReyStore.size(target)
+            meta["bytes"] = bytes
+            if let data = try? JSONSerialization.data(withJSONObject: meta) {
+                try? data.write(to: MusicReyStore.meta(job.id))
+            }
+            jobs[downloadTask.taskIdentifier] = nil
+            NSLog("MusicRey download %@ done, %ld bytes", job.id, bytes)
+            reply(job.req, ["ok": true, "bytes": bytes])
+        } catch {
+            jobs[downloadTask.taskIdentifier] = nil
+            reply(job.req, ["error": "Saving failed: \(error.localizedDescription)"])
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lastProgress[task.taskIdentifier] = nil
+        guard let error, let job = jobs[task.taskIdentifier] else { return }
+        jobs[task.taskIdentifier] = nil
+        NSLog("MusicRey download %@ failed: %@", job.id, error.localizedDescription)
+        reply(job.req, ["error": error.localizedDescription])
+    }
+
+    private func reply(_ req: Int, _ payload: [String: Any]) {
+        guard let json = try? JSONSerialization.data(withJSONObject: payload),
+              let text = String(data: json, encoding: .utf8)
+        else { return }
+        webView?.evaluateJavaScript("window.__musicreyDownload && window.__musicreyDownload(\(req), \(text))")
     }
 }

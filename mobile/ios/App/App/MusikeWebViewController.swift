@@ -8,6 +8,8 @@ final class MusikeWebViewController: CAPBridgeViewController {
     private let playback = MusikePlayback()
     private let youtube = MusikeYouTube()
     private let audio = MusikeAudio()
+    /// MusicRey: downloads for offline listening (MusikeYouTube.swift).
+    private let downloads = MusicReyDownloads()
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -16,9 +18,11 @@ final class MusikeWebViewController: CAPBridgeViewController {
         webView?.configuration.userContentController.add(playback, name: "musikeMedia")
         webView?.configuration.userContentController.add(youtube, name: "musikeResolve")
         webView?.configuration.userContentController.add(audio, name: "musikeAudio")
+        webView?.configuration.userContentController.add(downloads, name: "musicreyDownload")
         playback.attach(webView)
         youtube.attach(webView)
         audio.attach(webView)
+        downloads.attach(webView, youtube: youtube)
         // Swipe from the left edge goes back, like the Android back button: dialogs close, then pages.
         webView?.allowsBackForwardNavigationGestures = true
     }

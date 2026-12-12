@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { syncDownloads } from "./lib/downloads";
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router";
 import { AddToPlaylistDialog, ShortcutsDialog } from "./components/Dialogs";
 import { MiniPlayer, TabBar } from "./components/MobileChrome";
@@ -48,6 +49,11 @@ export default function App() {
   const main = useRef<HTMLElement>(null);
 
   useShortcuts();
+
+  // MusicRey: match the downloads list with the files on the phone (iPhone app only; a no-op elsewhere).
+  useEffect(() => {
+    void syncDownloads();
+  }, []);
 
   useEffect(() => {
     void loadLibrary();
@@ -139,6 +145,7 @@ export default function App() {
               <Route path={paths.recap} element={<Recap />} />
               <Route path={paths.favorites} element={<Collection kind="favorites" />} />
               <Route path={paths.history} element={<Collection kind="history" />} />
+              <Route path={paths.downloads} element={<Collection kind="downloads" />} />
               <Route path="/playlist/:id" element={<Collection kind="playlist" />} />
               <Route path="*" element={<Home />} />
             </Routes>

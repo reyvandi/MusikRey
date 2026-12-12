@@ -8,6 +8,11 @@ import { offTopicSegments, type Segment } from "../lib/sponsorblock";
 import type { Track } from "../lib/types";
 import { useLibrary } from "../stores/library";
 import { openSettings } from "../stores/system";
+import { downloadsAvailable, useDownloads } from "../lib/downloads";
+
+/** MusicRey: on the phone without a connection, only downloaded songs can play. */
+const offlineOnPhone = () => downloadsAvailable && !navigator.onLine;
+const isDownloaded = (id: string) => !!useDownloads.getState().items[id];
 import { toast } from "../stores/ui";
 
 export type Repeat = "off" | "all" | "one";
@@ -393,6 +398,17 @@ export const usePlayer = create<PlayerState>((set, get) => {
         media.currentTime = 0;
         play(media);
       }
+      return;
+    }
+    // MusicRey offline: skip ahead to the next downloaded song; radio needs internet, so it stays off.
+    if (offlineOnPhone()) {
+      const next = s.queue.findIndex((t, i) => i > s.index && isDownloaded(t.id));
+      if (next >= 0) return load(next);
+      if (s.repeat === "all") {
+        const first = s.queue.findIndex((t) => isDownloaded(t.id));
+        if (first >= 0) return load(first);
+      }
+      set({ status: "paused", statusText: null, position: 0 });
       return;
     }
     if (s.index < s.queue.length - 1) return load(s.index + 1);

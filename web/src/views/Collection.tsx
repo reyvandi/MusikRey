@@ -1,8 +1,9 @@
-import { DotsThreeIcon, MagnifyingGlassIcon, PauseIcon, PencilSimpleIcon, PlayIcon, ShuffleIcon, TrashIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { CheckCircleIcon, CircleNotchIcon, DotsThreeIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PauseIcon, PencilSimpleIcon, PlayIcon, ShuffleIcon, TrashIcon } from "@phosphor-icons/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useFlightIn } from "../lib/flight";
+import { download, downloadsAvailable, formatBytes, removeDownload, totalBytes, useDownloads } from "../lib/downloads";
 import { Cover, type CoverKind } from "../components/Cover";
 import { Vinyl } from "../components/Artwork";
 import { NamePlaylistDialog } from "../components/Dialogs";
@@ -54,10 +55,39 @@ export default function Collection({ kind }: Props) {
   const t = useT();
 
   const playlist = kind === "playlist" ? lib.playlists.find((p) => p.id === id) : undefined;
-  const tracks: Track[] = kind === "favorites" ? lib.favorites : kind === "history" ? lib.history : playlist?.tracks ?? [];
-  const name = kind === "favorites" ? t.nav.favorites : kind === "history" ? t.nav.recentlyPlayed : playlist?.name ?? "";
+  const downloads = useDownloads((s) => s.items);
+  const progress = useDownloads((s) => s.progress);
+  const downloadedTracks = useMemo(
+    () => (kind === "downloads" ? Object.values(downloads).sort((a, b) => b.at - a.at).map((e) => e.track) : []),
+    [kind, downloads],
+  );
+  const tracks: Track[] =
+    kind === "favorites"
+      ? lib.favorites
+      : kind === "history"
+        ? lib.history
+        : kind === "downloads"
+          ? downloadedTracks
+          : playlist?.tracks ?? [];
+  const name =
+    kind === "favorites"
+      ? t.nav.favorites
+      : kind === "history"
+        ? t.nav.recentlyPlayed
+        : kind === "downloads"
+          ? t.downloads.title
+          : playlist?.name ?? "";
   const label =
-    kind === "playlist" ? t.collection.labelPlaylist : kind === "favorites" ? t.collection.labelFavorites : t.collection.labelHistory;
+    kind === "playlist"
+      ? t.collection.labelPlaylist
+      : kind === "favorites"
+        ? t.collection.labelFavorites
+        : kind === "downloads"
+          ? t.collection.labelDownloads
+          : t.collection.labelHistory;
+  // "Download all": how many of these are on the phone already, and whether any are still on their way.
+  const downloadedCount = tracks.filter((tr) => downloads[tr.id]).length;
+  const busy = tracks.some((tr) => progress[tr.id] === "queued" || typeof progress[tr.id] === "number");
 
   if (kind === "playlist" && !playlist) {
     if (lib.status !== "ready") return <PageHeader />;
@@ -97,7 +127,7 @@ export default function Collection({ kind }: Props) {
             <span aria-hidden="true" className="absolute top-[-5px] left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_2px_var(--accent)]" />
             <div ref={flight} className="rounded-full">
               <Vinyl grooves spinning={playing} speed="slow" className="size-[208px] shadow-[0_0_0_10px_rgb(255_255_255/0.035),0_0_0_22px_rgb(255_255_255/0.02),0_30px_60px_-18px_rgb(0_0_0/0.8)] md:size-52">
-                <Cover kind={kind} tracks={tracks} iconSize={64} className="size-full" />
+                <Cover kind={kind === "downloads" && tracks.length ? "playlist" : kind} tracks={tracks} iconSize={64} className="size-full" />
               </Vinyl>
             </div>
           </motion.span>
@@ -107,6 +137,10 @@ export default function Collection({ kind }: Props) {
             <p className="text-[14px] text-fg-2 tabular-nums">
               {t.common.tracks(tracks.length)}
               {total > 0 && <> · {t.time.total(total)}</>}
+              {downloadsAvailable && kind === "downloads" && tracks.length > 0 && <> · {formatBytes(totalBytes(downloads))}</>}
+              {downloadsAvailable && kind !== "downloads" && downloadedCount > 0 && (
+                <> · {t.downloads.progress(downloadedCount, tracks.length)}</>
+              )}
             </p>
           </div>
         </div>
@@ -131,6 +165,24 @@ export default function Collection({ kind }: Props) {
         >
           <ShuffleIcon size={18} /> {t.collection.shuffle}
         </button>
+        {downloadsAvailable && kind !== "downloads" && tracks.length > 0 && (
+          <IconButton
+            label={downloadedCount === tracks.length ? t.downloads.downloaded : t.downloads.downloadAll}
+            size="lg"
+            active={downloadedCount === tracks.length}
+            disabled={busy}
+            onClick={() => download(tracks)}
+            className="card relative size-12!"
+          >
+            {busy ? (
+              <CircleNotchIcon size={22} className="animate-spin" />
+            ) : downloadedCount === tracks.length ? (
+              <CheckCircleIcon size={22} weight="fill" />
+            ) : (
+              <DownloadSimpleIcon size={22} weight="bold" />
+            )}
+          </IconButton>
+        )}
         {kind === "playlist" && (
           <IconButton label={t.collection.more} size="lg" onClick={() => setMoreOpen(true)} className="card size-12!">
             <DotsThreeIcon size={22} weight="bold" />
@@ -158,6 +210,7 @@ export default function Collection({ kind }: Props) {
                           const ids = chosen.map((x) => x.id);
                           done();
                           if (kind === "favorites") void lib.removeFavorites(ids);
+                          else if (kind === "downloads") for (const x of ids) void removeDownload(x);
                           else if (playlist) void lib.removeManyFromPlaylist(playlist.id, ids);
                         }}
                       />
@@ -167,11 +220,13 @@ export default function Collection({ kind }: Props) {
         ) : (
           <EmptyState
             icon={<MagnifyingGlassIcon size={28} />}
-            title={kind === "history" ? t.collection.emptyHistory : t.collection.empty}
+            title={kind === "history" ? t.collection.emptyHistory : kind === "downloads" ? t.downloads.empty : t.collection.empty}
             body={
               kind === "favorites"
                 ? t.collection.emptyFavoritesBody
-                : kind === "history"
+                : kind === "downloads"
+                  ? t.downloads.emptyBody
+                  : kind === "history"
                   ? t.collection.emptyHistoryBody
                   : t.collection.emptyPlaylistBody
             }

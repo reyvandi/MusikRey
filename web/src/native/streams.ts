@@ -5,6 +5,7 @@ import { getLang } from "../i18n";
 import { ApiError } from "../lib/apiTypes";
 import { config } from "./shims/config";
 import { notePlayback } from "../lib/debug";
+import { useDownloads } from "../lib/downloads";
 import { nativeResolverAvailable, resolveNatively } from "./ytplayer";
 
 /**
@@ -88,6 +89,8 @@ async function resolve(id: string): Promise<DirectAudio> {
 
 /** A track's stream, from cache while its URL is still good for a minute or more. */
 export function resolveAudio(id: string): Promise<DirectAudio> {
+  // MusicRey: a downloaded track always asks the native side, which answers with the local file (works offline).
+  if (useDownloads.getState().items[id]) cache.delete(id);
   const hit = cache.get(id);
   if (hit && hit.expiresAt - Date.now() > 60_000) return Promise.resolve(hit);
   let job = inflight.get(id);
