@@ -5,7 +5,7 @@ import { getLang } from "../i18n";
 import { ApiError } from "../lib/apiTypes";
 import { config } from "./shims/config";
 import { notePlayback } from "../lib/debug";
-import { useDownloads } from "../lib/downloads";
+import { localAudioUrl, useDownloads } from "../lib/downloads";
 import { nativeResolverAvailable, resolveNatively } from "./ytplayer";
 
 /**
@@ -87,10 +87,29 @@ async function resolve(id: string): Promise<DirectAudio> {
   }
 }
 
-/** A track's stream, from cache while its URL is still good for a minute or more. */
-export function resolveAudio(id: string): Promise<DirectAudio> {
-  // MusicRey: a downloaded track always asks the native side, which answers with the local file (works offline).
-  if (useDownloads.getState().items[id]) cache.delete(id);
+/** Android: a downloaded track plays from its file (works offline). */
+async function resolveLocal(id: string): Promise<DirectAudio> {
+  const url = await localAudioUrl(id);
+  if (url) {
+    notePlayback(id, { source: "native", client: "downloaded file", resolvedAt: Date.now() });
+    const entry = useDownloads.getState().items[id];
+    return { url, mime: "audio/mp4", title: entry?.track.title ?? "", duration: entry?.track.duration ?? 0, expiresAt: Date.now() + 365 * 86400_000 };
+  }
+  return resolve(id);
+}
+
+/**
+ * A track's stream, from cache while its URL is still good for a minute or more. `skipLocal` asks for the network
+ * stream even when the track is downloaded (the Android download itself).
+ */
+export function resolveAudio(id: string, opts: { skipLocal?: boolean } = {}): Promise<DirectAudio> {
+  const downloaded = !!useDownloads.getState().items[id];
+  if (opts.skipLocal) return resolve(id);
+  // MusicRey: a downloaded track always asks the native side (iOS) or reads its file (Android), offline too.
+  if (downloaded) {
+    cache.delete(id);
+    if (!ios) return resolveLocal(id);
+  }
   const hit = cache.get(id);
   if (hit && hit.expiresAt - Date.now() > 60_000) return Promise.resolve(hit);
   let job = inflight.get(id);

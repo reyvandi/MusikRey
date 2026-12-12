@@ -1,6 +1,9 @@
 import {
   CaretDownIcon,
+  CheckCircleIcon,
+  CircleNotchIcon,
   DotsThreeIcon,
+  DownloadSimpleIcon,
   MagnifyingGlassIcon,
   MicrophoneStageIcon,
   MoonStarsIcon,
@@ -23,6 +26,7 @@ import { ArtistLink } from "./ArtistLink";
 import { Artwork, Vinyl } from "./Artwork";
 import { FavoriteButton, ModeSwitch, Transport } from "./Controls";
 import { IconButton } from "./IconButton";
+import { download, downloadsAvailable, useDownloads } from "../lib/downloads";
 import { LyricsView, useLyricsNavigation } from "./Lyrics";
 import { QueueList } from "./Queue";
 import { SLOT, VideoSlot } from "./Video";
@@ -433,17 +437,76 @@ function PlaybackDebugBox({ trackId }: { trackId: string }) {
   );
 }
 
-function SheetPill({ label, icon, active, onClick }: { label: string; icon: ReactNode; active?: boolean; onClick: () => void }) {
+function SheetPill({
+  label,
+  icon,
+  active,
+  compact,
+  onClick,
+}: {
+  label: string;
+  icon: ReactNode;
+  active?: boolean;
+  compact?: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "press card flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-medium",
+        "press card flex h-10 items-center rounded-full font-medium",
+        compact ? "gap-1.5 px-3 text-[12px]" : "gap-2 px-4 text-[13px]",
         active ? "text-accent-text" : "text-fg-2",
       )}
     >
       {icon}
+      {label}
+    </button>
+  );
+}
+
+/**
+ * MusicRey: download the playing song from the player itself. Once it's on the phone the pill only says so: no second
+ * download (removing one stays in the ⋯ menu and Settings).
+ */
+function SheetDownloadPill({ track }: { track: Track }) {
+  const t = useT();
+  const state = useDownloads((s): "done" | "queued" | "error" | number | null => {
+    if (s.items[track.id]) return "done";
+    const p = s.progress[track.id];
+    return p === undefined ? null : p;
+  });
+  const done = state === "done";
+  const busy = state === "queued" || typeof state === "number";
+  const label = done
+    ? t.downloads.downloaded
+    : typeof state === "number"
+      ? `${Math.round(state * 100)}%`
+      : state === "queued"
+        ? t.downloads.waiting
+        : state === "error"
+          ? t.downloads.retry
+          : t.downloads.download;
+  return (
+    <button
+      type="button"
+      disabled={done || busy}
+      aria-label={done ? t.downloads.downloaded : t.downloads.download}
+      onClick={() => download([track])}
+      className={cn(
+        "card flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium whitespace-nowrap tabular-nums",
+        done ? "text-accent-text" : busy ? "text-fg-2" : "press text-fg-2",
+        state === "error" && "text-danger",
+      )}
+    >
+      {done ? (
+        <CheckCircleIcon size={16} weight="fill" />
+      ) : busy ? (
+        <CircleNotchIcon size={16} className="animate-spin" />
+      ) : (
+        <DownloadSimpleIcon size={16} />
+      )}
       {label}
     </button>
   );
@@ -592,17 +655,23 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
 
             <motion.div
               {...rise(3)}
-              className="flex justify-center gap-2 pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]"
+              className={cn(
+                "flex justify-center pt-3 pb-[calc(18px+env(safe-area-inset-bottom))]",
+                // Four pills on a phone: a little tighter so they stay on one line.
+                downloadsAvailable && track ? "gap-1.5 px-2" : "gap-2",
+              )}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <SheetPill label={t.nowPlaying.timer} icon={<MoonStarsIcon size={16} />} active={sleeping} onClick={() => setSleepOpen(true)} />
-              <SheetPill label={t.nowPlaying.tabLyrics} icon={<MicrophoneStageIcon size={16} />} active={atLyrics} onClick={toggleLyrics} />
+              <SheetPill compact={downloadsAvailable} label={t.nowPlaying.timer} icon={<MoonStarsIcon size={16} />} active={sleeping} onClick={() => setSleepOpen(true)} />
+              <SheetPill compact={downloadsAvailable} label={t.nowPlaying.tabLyrics} icon={<MicrophoneStageIcon size={16} />} active={atLyrics} onClick={toggleLyrics} />
               <SheetPill
+                compact={downloadsAvailable}
                 label={t.nowPlaying.tabQueue}
                 icon={<QueueIcon size={16} />}
                 active={view === "queue"}
                 onClick={() => setView(view === "queue" ? "player" : "queue")}
               />
+              {downloadsAvailable && track && <SheetDownloadPill track={track} />}
             </motion.div>
           </div>
         </motion.div>

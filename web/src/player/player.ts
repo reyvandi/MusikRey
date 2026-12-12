@@ -66,6 +66,8 @@ interface PlayerState {
   jumpTo: (i: number) => void;
   clearUpcoming: () => void;
   startRadio: (track: Track) => Promise<void>;
+  /** MusicRey: plays a track right away, then lines up its radio (similar songs) behind it, like YouTube Music's "Up next". */
+  playWithRadio: (track: Track) => void;
   toggle: () => void;
   next: () => void;
   prev: () => void;
@@ -634,6 +636,29 @@ export const usePlayer = create<PlayerState>((set, get) => {
       const s = get();
       const keep = s.queue.slice(0, s.index + 1);
       set({ queue: keep, original: s.original ? keep.slice() : null });
+    },
+
+    playWithRadio: (track) => {
+      get().playList([track], 0);
+      // Quietly: the song is already playing; the similar songs just appear in the queue behind it.
+      void (async () => {
+        try {
+          const related = (await api.radio(track.id)).filter((t) => t.id !== track.id);
+          const s = get();
+          const current = s.queue[s.index];
+          if (current?.id !== track.id || !related.length) return;
+          set({
+            queue: [current, ...(s.shuffle ? shuffled(related) : related)],
+            original: s.shuffle ? [current, ...related] : null,
+            index: 0,
+          });
+          warmUpcoming();
+          console.info(`[MusicRey queue] radio after "${track.title}": ${related.length} similar songs`);
+        } catch (e) {
+          // No radio (offline, YouTube said no): the song still plays; autoplay radio tries again at its end.
+          console.warn("[MusicRey queue] radio failed", (e as Error).message);
+        }
+      })();
     },
 
     startRadio: async (track) => {

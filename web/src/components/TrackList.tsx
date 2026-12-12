@@ -201,6 +201,8 @@ interface ListProps {
   tracks: Track[];
   /** Full list to queue when a row is played, if `tracks` is only a preview of it. */
   context?: Track[];
+  /** MusicRey: what playing a row does instead of queueing the list (Search starts that song's radio). */
+  onPlayTrack?: (track: Track, index: number) => void;
   playlistId?: string;
   showAlbum?: boolean;
   header?: boolean;
@@ -212,7 +214,7 @@ interface ListProps {
   selection?: ListSelection;
 }
 
-export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted = true, header = true, selection }: ListProps) {
+export function TrackList({ tracks, context, onPlayTrack, playlistId, showAlbum: albumWanted = true, header = true, selection }: ListProps) {
   const playList = usePlayer((s) => s.playList);
   const t = useT();
   // Pages ask for the album column where it makes sense; Settings can turn it off everywhere.
@@ -274,7 +276,7 @@ export function TrackList({ tracks, context, playlistId, showAlbum: albumWanted 
             position={i}
             playlistId={playlistId}
             showAlbum={showAlbum}
-            onPlay={() => playList(context ?? tracks, i)}
+            onPlay={() => (onPlayTrack ? onPlayTrack(t, i) : playList(context ?? tracks, i))}
             selectable={!!selection}
             selected={picked.has(t.id)}
             selecting={chosen.length > 0}

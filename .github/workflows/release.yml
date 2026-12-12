@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   windows:
+    # MusicRey: phones only (Android + iOS). Remove the "if: false" below to build it again.
+    if: false
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -42,6 +44,8 @@ jobs:
           if-no-files-found: error
 
   mac:
+    # MusicRey: phones only (Android + iOS). Remove the "if: false" below to build it again.
+    if: false
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
@@ -68,6 +72,8 @@ jobs:
           if-no-files-found: error
 
   linux:
+    # MusicRey: phones only (Android + iOS). Remove the "if: false" below to build it again.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -108,18 +114,29 @@ jobs:
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.MUSIKE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MUSIKE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MUSIKE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MUSIKE_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::warning::MUSIKE_KEYSTORE_BASE64 is not set: the APK will be unsigned and won't install."
-            exit 0
+          jks="$RUNNER_TEMP/musike-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$jks"
+          else
+            # MusicRey: no key in the repo's secrets yet. Sign with a one-off key so the APK still installs; an update
+            # built this way needs the old app uninstalled first. Add the four MUSIKE_* secrets to keep one key.
+            echo "::warning::MUSIKE_KEYSTORE_BASE64 is not set: signed with a one-off key (uninstall before updating)."
+            KEYSTORE_PASSWORD=$(openssl rand -hex 16); KEY_ALIAS=musicrey; KEY_PASSWORD=$KEYSTORE_PASSWORD
+            keytool -genkeypair -keystore "$jks" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -dname "CN=MusicRey" >/dev/null
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/musike-release.jks"
-          echo "MUSIKE_KEYSTORE=$RUNNER_TEMP/musike-release.jks" >> "$GITHUB_ENV"
+          echo "::add-mask::$KEYSTORE_PASSWORD"; echo "::add-mask::$KEY_PASSWORD"
+          {
+            echo "MUSIKE_KEYSTORE=$jks"
+            echo "MUSIKE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "MUSIKE_KEY_ALIAS=$KEY_ALIAS"
+            echo "MUSIKE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - run: pnpm --filter @musike/mobile apk
-        env:
-          MUSIKE_KEYSTORE_PASSWORD: ${{ secrets.MUSIKE_KEYSTORE_PASSWORD }}
-          MUSIKE_KEY_ALIAS: ${{ secrets.MUSIKE_KEY_ALIAS }}
-          MUSIKE_KEY_PASSWORD: ${{ secrets.MUSIKE_KEY_PASSWORD }}
       - name: Check downloads
         shell: bash
         run: |
@@ -157,7 +174,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [windows, mac, linux, android, ios]
+    needs: [android, ios]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

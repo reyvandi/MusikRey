@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
 import { create } from "zustand";
 import { getLang, getT } from "../i18n";
 import { toast } from "../stores/ui";
@@ -17,8 +19,11 @@ interface Bridge {
 const bridge = (globalThis as { webkit?: { messageHandlers?: { musicreyDownload?: Bridge } } }).webkit?.messageHandlers
   ?.musicreyDownload;
 
-/** Downloads exist only in the iPhone app (the bridge is there). */
-export const downloadsAvailable = !!bridge;
+/** Android keeps the files with @capacitor/filesystem in the app's own data folder; the web code does the work. */
+const android = Capacitor.getPlatform() === "android";
+
+/** Downloads exist in the iPhone app (the bridge is there) and the Android app. */
+export const downloadsAvailable = !!bridge || android;
 
 export interface DownloadEntry {
   track: Track;
@@ -85,7 +90,76 @@ g.__musicreyDownloadProgress = (id, fraction) => {
   useDownloads.setState((s) => ({ progress: { ...s.progress, [id]: Math.max(0, Math.min(1, fraction)) } }));
 };
 
+// --- Android: the same four operations, with Filesystem instead of a native bridge ---
+
+const DIR = "musicrey/downloads";
+const where = { directory: Directory.Data };
+const fileOf = (id: string) => `${DIR}/${id}.audio`;
+
+async function androidDownload(id: string): Promise<Reply> {
+  // Circular at load time otherwise (streams.ts reads this store).
+  const { resolveAudio } = await import("../native/streams");
+  let resolved;
+  try {
+    resolved = await resolveAudio(id, { skipLocal: true });
+  } catch (e) {
+    return { error: (e as Error).message, tried: "resolve" };
+  }
+  const path = fileOf(id);
+  const partial = `${path}.part`;
+  const listener = await Filesystem.addListener("progress", (p) => {
+    if (p.url === resolved.url && p.contentLength > 0) g.__musicreyDownloadProgress?.(id, p.bytes / p.contentLength);
+  });
+  try {
+    await Filesystem.downloadFile({ url: resolved.url, path: partial, ...where, recursive: true, progress: true });
+    await Filesystem.rename({ from: partial, to: path, ...where, toDirectory: Directory.Data });
+    const { size } = await Filesystem.stat({ path, ...where });
+    if (!size) throw new Error("Empty file");
+    return { ok: true, bytes: size };
+  } catch (e) {
+    await Filesystem.deleteFile({ path: partial, ...where }).catch(() => {});
+    return { error: (e as Error).message || "Download failed", tried: "android" };
+  } finally {
+    void listener.remove();
+  }
+}
+
+async function androidCall(op: string, extra: Record<string, unknown>): Promise<Reply> {
+  const id = String(extra.id ?? "");
+  if (op === "download") return androidDownload(id);
+  if (op === "delete") {
+    await Filesystem.deleteFile({ path: fileOf(id), ...where }).catch(() => {});
+    return { ok: true };
+  }
+  if (op === "deleteAll") {
+    await Filesystem.rmdir({ path: DIR, ...where, recursive: true }).catch(() => {});
+    return { ok: true };
+  }
+  // list
+  try {
+    const { files } = await Filesystem.readdir({ path: DIR, ...where });
+    return {
+      ok: true,
+      items: files.filter((f) => f.name.endsWith(".audio")).map((f) => ({ id: f.name.slice(0, -6), bytes: f.size })),
+    };
+  } catch {
+    return { ok: true, items: [] };
+  }
+}
+
+/** Android: a downloaded track's file as a URL the web view's audio element can play (and seek), or null. */
+export async function localAudioUrl(id: string): Promise<string | null> {
+  if (!android || !useDownloads.getState().items[id]) return null;
+  try {
+    const { uri } = await Filesystem.getUri({ path: fileOf(id), ...where });
+    return Capacitor.convertFileSrc(uri);
+  } catch {
+    return null;
+  }
+}
+
 function call(op: string, extra: Record<string, unknown> = {}, timeoutMs = 15_000): Promise<Reply> {
+  if (android) return androidCall(op, extra);
   return new Promise((resolve, reject) => {
     if (!bridge) {
       reject(new Error("Downloads are only available in the iPhone app"));

@@ -7,6 +7,7 @@ import {
   MagnifyingGlassIcon,
   PlayIcon,
   PlaylistIcon,
+  UserIcon,
   WarningCircleIcon,
   WifiSlashIcon,
   XIcon,
@@ -28,6 +29,7 @@ import type { AlbumCard, ArtistCard, Track } from "../lib/types";
 import { usePlayer } from "../player/player";
 import { useAppearance } from "../stores/appearance";
 import { downloadsAvailable } from "../lib/downloads";
+import { focusOnArtist, queryNamesArtist, type ArtistFocus } from "../lib/artistFocus";
 import { useOnline } from "../hooks/useOnline";
 import { parseList } from "./BatchSearch";
 
@@ -86,6 +88,8 @@ interface SearchDebug {
   ms: number;
   count?: number;
   error?: string;
+  /** Songs tab: which artist the query was taken for, if any. */
+  artist?: string;
 }
 const kindOf = (param: string | null): Kind =>
   (Object.keys(KIND_PARAM) as Kind[]).find((k) => KIND_PARAM[k] !== null && KIND_PARAM[k] === param) ?? "song";
@@ -112,6 +116,10 @@ export default function Search() {
   const [linkTrack, setLinkTrack] = useState<Track | "loading" | "error" | null>(null);
   const [retry, setRetry] = useState(0);
   const [debugInfo, setDebugInfo] = useState<SearchDebug | null>(null);
+  // MusicRey: a Songs search that names an artist shows only their songs (lib/artistFocus.ts); "Show all" undoes it.
+  const [focus, setFocus] = useState<ArtistFocus | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const playWithRadio = usePlayer((s) => s.playWithRadio);
   const showDebug = useAppearance((s) => s.debug);
   const [genresOpen, setGenresOpenState] = useState(() => genresOpenMemo);
   const input = useRef<HTMLInputElement>(null);
@@ -163,6 +171,9 @@ export default function Search() {
     const ctrl = new AbortController();
     const started = performance.now();
     let count: number | undefined;
+    let artistNote: string | undefined;
+    setFocus(null);
+    setShowAll(false);
     setState("loading");
     // Only the list for the current tab is kept, so switching tabs never shows another tab's results.
     const show = (next: { tracks?: Track[]; albums?: AlbumCard[]; artists?: ArtistCard[] }) => {
@@ -175,10 +186,29 @@ export default function Search() {
         ? api.searchAlbums(q, ctrl.signal).then((list) => ((count = list.length), show({ albums: list })))
         : kind === "artist"
           ? api.searchArtists(q, ctrl.signal).then((list) => ((count = list.length), show({ artists: list })))
-          : api.search(q, kind, ctrl.signal).then((list) => ((count = list.length), show({ tracks: list })));
+          : kind === "song"
+            ? // Songs: in parallel, is the query an artist's name? Then their songs only (plus their top songs).
+              Promise.all([api.search(q, kind, ctrl.signal), api.searchArtists(q, ctrl.signal).catch(() => [])]).then(
+                async ([list, artists]) => {
+                  count = list.length;
+                  let found: ArtistFocus | null = null;
+                  if (artists[0] && queryNamesArtist(q, artists[0].name)) {
+                    const page = await api.artist(artists[0].id, ctrl.signal).catch(() => null);
+                    found = focusOnArtist(q, artists, list, page?.tracks ?? []);
+                  }
+                  artistNote = found
+                    ? `${found.artist.name} (${found.tracks.length} lagu: ${found.fromSearch} dari pencarian, ${found.fromTop} lagu teratas)`
+                    : artists[0]
+                      ? `tidak ada ("${artists[0].name}" tidak cocok dengan kata yang dicari)`
+                      : "tidak ada (tidak ada hasil artis)";
+                  setFocus(found);
+                  show({ tracks: list });
+                },
+              )
+            : api.search(q, kind, ctrl.signal).then((list) => ((count = list.length), show({ tracks: list })));
     found
       .then(() => {
-        const info = { kind, query: q, ms: Math.round(performance.now() - started), count };
+        const info = { kind, query: q, ms: Math.round(performance.now() - started), count, artist: artistNote };
         console.info("[MusicRey search]", info);
         setDebugInfo(info);
         setState("ok");
@@ -471,7 +501,32 @@ export default function Search() {
           />
         )}
 
-        {!linkId && state === "ok" && results && results.length > 0 && <TrackList tracks={results} showAlbum={kind === "song"} />}
+        {!linkId && state === "ok" && results && results.length > 0 && focus && kind === "song" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-3 md:px-3">
+            <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
+              <span className="grad grid size-6 shrink-0 place-items-center rounded-full">
+                <UserIcon size={13} weight="bold" />
+              </span>
+              <span className="truncate">{showAll ? t.search.allResults : t.search.songsBy(focus.artist.name)}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowAll(!showAll)}
+              className="press card h-8 shrink-0 rounded-full px-3.5 text-[12px] font-semibold text-fg-2"
+            >
+              {showAll ? t.search.onlyArtist(focus.artist.name) : t.search.showAll}
+            </button>
+          </div>
+        )}
+
+        {!linkId && state === "ok" && results && results.length > 0 && (
+          <TrackList
+            tracks={focus && kind === "song" && !showAll ? focus.tracks : results}
+            showAlbum={kind === "song"}
+            // A song played from search starts its radio: similar songs follow, not the rest of the results.
+            onPlayTrack={(track) => playWithRadio(track)}
+          />
+        )}
 
         {/* Settings → Debug info: what the last search did. */}
         {!linkId && showDebug && debugInfo && state !== "loading" && (
@@ -482,6 +537,8 @@ export default function Search() {
               `query: "${debugInfo.query}"`,
               `waktu: ${debugInfo.ms} ms`,
               debugInfo.count !== undefined ? `hasil: ${debugInfo.count}` : null,
+              debugInfo.artist ? `artis: ${debugInfo.artist}` : null,
+              `putar dari hasil: lagu itu + radio (rekomendasi)`,
               debugInfo.error ? `error: ${debugInfo.error}` : null,
               `platform: ${navigator.userAgent.includes("iPhone") ? "iPhone" : navigator.userAgent.includes("Android") ? "Android" : "lainnya"}`,
             ]
