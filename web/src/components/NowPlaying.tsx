@@ -17,6 +17,8 @@ import { cn, formatTime } from "../lib/format";
 import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer, useStatusText } from "../player/player";
 import { useUi, type PanelTab } from "../stores/ui";
+import { useAppearance } from "../stores/appearance";
+import { usePlaybackDebug } from "../lib/debug";
 import { ArtistLink } from "./ArtistLink";
 import { Artwork, Vinyl } from "./Artwork";
 import { FavoriteButton, ModeSwitch, Transport } from "./Controls";
@@ -383,6 +385,34 @@ function DiscStage({ track, onDragStart }: { track: Track; onDragStart: (e: Reac
   );
 }
 
+/** Settings → Layout → Debug info: what happened when this track was resolved and played. */
+function PlaybackDebugBox({ trackId }: { trackId: string }) {
+  const show = useAppearance((s) => s.debug);
+  const info = usePlaybackDebug((s) => s.playback);
+  if (!show) return null;
+  const d = info?.id === trackId ? info : null;
+  const lines = d
+    ? [
+        `MusicRey debug · play ${d.id}`,
+        d.source && `source: ${d.source}`,
+        d.client && `client: ${d.client}`,
+        d.tried && `tried: ${d.tried}`,
+        d.mime && `format: ${d.mime.split(";")[0]}`,
+        d.nativeError && `native error: ${d.nativeError}`,
+        d.fallbackError && `in-app error: ${d.fallbackError}`,
+        d.streamError && `stream: ${d.streamError}${d.failedAfterSec !== undefined ? ` after ${d.failedAfterSec}s` : ""}`,
+      ]
+    : [`MusicRey debug · play ${trackId}`, "no info yet (resolved before Debug info was on, or from cache)"];
+  return (
+    <pre
+      className="card max-h-28 overflow-y-auto rounded-[18px] px-3 py-2 text-[10.5px] leading-snug whitespace-pre-wrap text-fg-2"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {lines.filter(Boolean).join("\n")}
+    </pre>
+  );
+}
+
 function SheetPill({ label, icon, active, onClick }: { label: string; icon: ReactNode; active?: boolean; onClick: () => void }) {
   return (
     <button
@@ -534,6 +564,7 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
                     <motion.div {...rise(2)}>
                       <Transport big />
                     </motion.div>
+                    <PlaybackDebugBox trackId={track.id} />
                   </div>
                 </motion.div>
               )}

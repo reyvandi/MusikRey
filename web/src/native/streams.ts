@@ -4,6 +4,7 @@ import { msg, tr } from "../../../server/src/i18n";
 import { getLang } from "../i18n";
 import { ApiError } from "../lib/apiTypes";
 import { config } from "./shims/config";
+import { notePlayback } from "../lib/debug";
 import { nativeResolverAvailable, resolveNatively } from "./ytplayer";
 
 /**
@@ -49,7 +50,11 @@ async function resolveOnIos(id: string): Promise<DirectAudio | null> {
   if (!nativeResolverAvailable()) return null;
   try {
     const r = await resolveNatively(id, getLang(), config.location);
-    if (r.error || !r.url) return null;
+    if (r.error || !r.url) {
+      notePlayback(id, { source: "native", tried: r.tried, nativeError: `${r.code ?? "error"}: ${r.error ?? "no url"}` });
+      return null;
+    }
+    notePlayback(id, { source: "native", client: r.client, tried: r.tried, mime: r.mime, resolvedAt: Date.now() });
     const expire = Number(new URL(r.url).searchParams.get("expire")) * 1000;
     return {
       url: r.url,
@@ -58,7 +63,8 @@ async function resolveOnIos(id: string): Promise<DirectAudio | null> {
       duration: r.duration,
       expiresAt: expire || Date.now() + 3 * 3600_000,
     };
-  } catch {
+  } catch (e) {
+    notePlayback(id, { source: "native", nativeError: (e as Error).message });
     return null;
   }
 }
@@ -71,9 +77,11 @@ async function resolve(id: string): Promise<DirectAudio> {
   }
   try {
     const resolved = await directAudio(id, clients, getLang());
+    notePlayback(id, { source: "in-app", client: clients.join(" → "), mime: resolved.mime, resolvedAt: Date.now() });
     cache.set(id, resolved);
     return resolved;
   } catch (e) {
+    notePlayback(id, { source: "in-app", client: clients.join(" → "), fallbackError: (e as Error).message });
     throw new ApiError(404, (e as Error).message || tr(getLang(), msg("noAudio")));
   }
 }
@@ -93,4 +101,10 @@ export function resolveAudio(id: string): Promise<DirectAudio> {
 /** Forgets the stream behind a URL that stopped working, so the next try resolves a fresh one. */
 export function forgetUrl(url: string) {
   for (const [id, r] of cache) if (r.url === url) cache.delete(id);
+}
+
+/** The track whose cached stream is this URL (for debug notes). */
+export function idForUrl(url: string): string | undefined {
+  for (const [id, r] of cache) if (r.url === url) return id;
+  return undefined;
 }

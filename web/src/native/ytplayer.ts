@@ -11,6 +11,9 @@ interface ResolveResult {
   duration: number;
   error?: string;
   code?: string;
+  /** MusicRey debug: the client whose answer was used, and every client tried with YouTube's status. */
+  client?: string;
+  tried?: string;
 }
 
 interface MessageBridge {

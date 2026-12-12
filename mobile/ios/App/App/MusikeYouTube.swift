@@ -55,26 +55,31 @@ final class MusikeYouTube: NSObject, WKScriptMessageHandler {
     private func resolve(videoId: String, lang: String, region: String, done: @escaping ([String: Any]) -> Void) {
         visitor(lang: lang, region: region) { [weak self] visitorData in
             guard let self else { return }
-            self.tryClient(videoId: videoId, visitorData: visitorData, lang: lang, region: region, at: 0, done: done)
+            self.tryClient(videoId: videoId, visitorData: visitorData, lang: lang, region: region, at: 0, tried: [], done: done)
         }
     }
 
+    /// `tried` collects "CLIENT=STATUS" for MusicRey's debug info (Settings → Layout → Debug info).
     private func tryClient(
-        videoId: String, visitorData: String, lang: String, region: String, at index: Int,
+        videoId: String, visitorData: String, lang: String, region: String, at index: Int, tried: [String],
         done: @escaping ([String: Any]) -> Void
     ) {
         guard index < Self.clients.count else {
-            NSLog("Musike: every YouTube client was refused for %@", videoId)
-            done(["error": "YouTube asked for an anti-bot check.", "code": "bot_check"])
+            NSLog("MusicRey: every YouTube client was refused for %@ (%@)", videoId, tried.joined(separator: ", "))
+            done(["error": "YouTube asked for an anti-bot check.", "code": "bot_check", "tried": tried.joined(separator: ", ")])
             return
         }
         let client = Self.clients[index]
         let body = playerBody(videoId: videoId, visitorData: visitorData, lang: lang, region: region, client: client)
         post(Self.playerURL, body, client: client) { [weak self] result in
             guard let self else { return }
-            let status = (result?["playabilityStatus"] as? [String: Any])?["status"] as? String ?? "no answer"
+            let playability = result?["playabilityStatus"] as? [String: Any]
+            let status = playability?["status"] as? String ?? "no answer"
+            let reason = (playability?["reason"] as? String).map { " (\($0.prefix(60)))" } ?? ""
+            let note = tried + ["\(client.name)=\(status)\(status == "OK" ? "" : reason)"]
+            NSLog("MusicRey: %@ -> %@", videoId, note.joined(separator: ", "))
             guard status == "OK" else {
-                self.tryClient(videoId: videoId, visitorData: visitorData, lang: lang, region: region, at: index + 1, done: done)
+                self.tryClient(videoId: videoId, visitorData: visitorData, lang: lang, region: region, at: index + 1, tried: note, done: done)
                 return
             }
             let details = result?["videoDetails"] as? [String: Any] ?? [:]
@@ -82,7 +87,10 @@ final class MusikeYouTube: NSObject, WKScriptMessageHandler {
                 .filter { ($0["mimeType"] as? String)?.hasPrefix("audio/mp4") == true && $0["url"] != nil }
                 .sorted { Self.int($0["bitrate"]) > Self.int($1["bitrate"]) }
             guard let best = formats.first, let url = best["url"] as? String else {
-                done(["error": "No audio format available for this video.", "code": "no_audio"])
+                done([
+                    "error": "No audio format available for this video.", "code": "no_audio",
+                    "client": client.name, "tried": note.joined(separator: ", "),
+                ])
                 return
             }
             MusikeAudio.remember(url: url, duration: Double(Self.int(details["lengthSeconds"])))
@@ -91,6 +99,8 @@ final class MusikeYouTube: NSObject, WKScriptMessageHandler {
                 "mime": best["mimeType"] as? String ?? "audio/mp4",
                 "title": details["title"] as? String ?? "",
                 "duration": Self.int(details["lengthSeconds"]),
+                "client": client.name,
+                "tried": note.joined(separator: ", "),
             ])
         }
     }

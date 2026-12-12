@@ -26,7 +26,8 @@ import "./android";
 import { media } from "./media";
 import { nativeFile, nativeStorage } from "./storage";
 import { recap, recordListen, sanitizeListen, useStatsStorage } from "../../../server/src/stats";
-import { forgetUrl, resolveAudio } from "./streams";
+import { forgetUrl, resolveAudio, idForUrl } from "./streams";
+import { notePlayback, usePlaybackDebug } from "../lib/debug";
 
 // The Android backend: the Musike server's own code (search, genres, artists, albums, library), running on the
 // phone instead of behind HTTP. The build swaps lib/api.ts for this module (see vite.config.ts).
@@ -135,6 +136,15 @@ export const api: MusikeApi = {
 export const streamSource = (id: string): Promise<string> => resolveAudio(id).then((r) => r.url);
 
 export async function explainStreamError(url: string): Promise<{ message: string }> {
+  // MusicRey debug: note how long the stream lasted before it broke (a stream cut after a few MB fails early).
+  const id = idForUrl(url);
+  if (id) {
+    const at = usePlaybackDebug.getState().playback?.resolvedAt;
+    notePlayback(id, {
+      streamError: navigator.onLine ? "stream stopped (media error)" : "offline",
+      failedAfterSec: at ? Math.round((Date.now() - at) / 1000) : undefined,
+    });
+  }
   forgetUrl(url);
   return { message: navigator.onLine ? getT().player.streamFailed : getT().player.offline };
 }
