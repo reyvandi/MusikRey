@@ -381,6 +381,24 @@ function DiscStage({ track, onDragStart }: { track: Track; onDragStart: (e: Reac
           </motion.div>
         </AnimatePresence>
       </motion.div>
+
+      {/* The tonearm: swings onto the record when the music plays, lifts off when it pauses. */}
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[3%] right-[3%] h-[54%] w-[6%] origin-top"
+        initial={reduce ? false : { rotate: 4 }}
+        animate={{ rotate: playing ? 27 : 4 }}
+        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 70, damping: 13, mass: 1.1 }}
+      >
+        {/* pivot */}
+        <span className="glass absolute top-0 left-1/2 aspect-square w-[190%] -translate-x-1/2 -translate-y-1/3 rounded-full">
+          <span className="absolute inset-[30%] rounded-full bg-gradient-to-br from-white/70 to-white/20" />
+        </span>
+        {/* arm */}
+        <span className="absolute top-[6%] left-1/2 h-[82%] w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-white/80 via-white/55 to-white/35 shadow-[0_0_8px_rgb(0_0_0/0.5)]" />
+        {/* headshell */}
+        <span className="absolute bottom-0 left-1/2 h-[14%] w-[130%] -translate-x-[35%] rotate-[18deg] rounded-[5px] bg-gradient-to-b from-white/85 to-white/45 shadow-[0_4px_10px_rgb(0_0_0/0.45)]" />
+      </motion.div>
     </div>
   );
 }
@@ -389,6 +407,7 @@ function DiscStage({ track, onDragStart }: { track: Track; onDragStart: (e: Reac
 function PlaybackDebugBox({ trackId }: { trackId: string }) {
   const show = useAppearance((s) => s.debug);
   const info = usePlaybackDebug((s) => s.playback);
+  const lyr = usePlaybackDebug((s) => s.lyrics);
   if (!show) return null;
   const d = info?.id === trackId ? info : null;
   const lines = d
@@ -401,6 +420,7 @@ function PlaybackDebugBox({ trackId }: { trackId: string }) {
         d.nativeError && `native error: ${d.nativeError}`,
         d.fallbackError && `in-app error: ${d.fallbackError}`,
         d.streamError && `stream: ${d.streamError}${d.failedAfterSec !== undefined ? ` after ${d.failedAfterSec}s` : ""}`,
+        lyr && lyr.id === trackId && `lyrics: ${lyr.outcome}${lyr.errors.length ? ` (${lyr.errors[0]})` : ""}`,
       ]
     : [`MusicRey debug · play ${trackId}`, "no info yet (resolved before Debug info was on, or from cache)"];
   return (

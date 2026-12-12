@@ -305,7 +305,6 @@ export const pt: Messages = {
     resultType: "Tipo de resultado",
     songs: "Músicas",
     videos: "Vídeos",
-    youtube: "YouTube",
     genres: "Gêneros",
     list: "Buscar lista",
     youtubeLink: "Link do YouTube",

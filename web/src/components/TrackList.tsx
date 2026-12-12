@@ -76,8 +76,9 @@ const TrackRow = memo(function TrackRow({
         }
         menuAt(e);
       }}
+      style={{ animationDelay: `${Math.min(position, 12) * 35}ms` }}
       className={cn(
-        "group relative grid items-center gap-3.5 rounded-full py-1.5 pr-1 pl-1.5 transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-spring)] select-none hover:bg-[var(--card)] active:scale-[0.985] active:bg-[var(--card-2)] active:duration-100 md:px-3 [-webkit-touch-callout:none]",
+        "row-in group relative grid items-center gap-3.5 rounded-full py-1.5 pr-1 pl-1.5 transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-spring)] select-none hover:bg-[var(--card)] active:scale-[0.985] active:bg-[var(--card-2)] active:duration-100 md:px-3 [-webkit-touch-callout:none]",
         isCurrent && "card bg-[var(--card-2)]! shadow-[inset_0_0_0_1px_var(--line-strong),0_10px_30px_-16px_var(--accent)]",
         checks
           ? showAlbum

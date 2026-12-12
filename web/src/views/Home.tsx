@@ -9,6 +9,7 @@ import { useRemote } from "../hooks/useRemote";
 import { useT } from "../i18n";
 import { api } from "../lib/api";
 import { paths } from "../lib/routes";
+import { markFlight } from "../lib/flight";
 import type { Recap, Track } from "../lib/types";
 import { cn, formatTime, shuffled } from "../lib/format";
 import { selectCurrent, usePlayer } from "../player/player";
@@ -217,7 +218,12 @@ export default function Home() {
           {show.homeShortcuts && playlists.length > 0 && (
             <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 md:px-6">
               {playlists.map((p) => (
-                <Link key={p.id} to={paths.playlist(p.id)} className="press card flex h-12 shrink-0 items-center gap-2.5 rounded-full pr-5 pl-1.5">
+                <Link
+                  key={p.id}
+                  to={paths.playlist(p.id)}
+                  onClick={(e) => markFlight(`pl:${p.id}`, e.currentTarget.querySelector(".vinyl"))}
+                  className="press card flex h-12 shrink-0 items-center gap-2.5 rounded-full pr-5 pl-1.5"
+                >
                   <Vinyl src={p.tracks[0]?.thumb} className="size-9" />
                   <span className="max-w-[9rem] truncate text-[14px] font-semibold">{p.name}</span>
                 </Link>

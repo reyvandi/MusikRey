@@ -8,6 +8,10 @@ import { cn } from "../lib/format";
 import { paths } from "../lib/routes";
 import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer } from "../player/player";
+import { useAppearance } from "../stores/appearance";
+import { usePlaybackDebug } from "../lib/debug";
+import { CoverGlow } from "./Page";
+import { Vinyl } from "./Artwork";
 import { FavoriteButton } from "./Controls";
 import { IconButton } from "./IconButton";
 
@@ -235,10 +239,16 @@ export function LyricsView({ mode = "panel", className }: { mode?: "panel" | "pa
     return <Notice icon={<MicrophoneStageIcon size={24} />} text={t.nowPlaying.playSomething} />;
   }
   if (status === "loading" || status === "idle") return <Skeleton />;
-  if (status === "none") return <Notice icon={<MicrophoneStageIcon size={24} />} text={t.lyrics.none} />;
+  if (status === "none")
+    return (
+      <Notice icon={<MicrophoneStageIcon size={24} />} text={t.lyrics.none}>
+        <LyricsDebugLine trackId={track.id} />
+      </Notice>
+    );
   if (status === "error") {
     return (
       <Notice icon={<WarningCircleIcon size={24} />} text={t.lyrics.error}>
+        <LyricsDebugLine trackId={track.id} />
         <button
           type="button"
           onClick={reload}
@@ -277,11 +287,15 @@ export function LyricsView({ mode = "panel", className }: { mode?: "panel" | "pa
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => jumpTo(line.time)}
                 className={cn(
-                  "relative block w-full rounded-xl text-left font-semibold transition-[color,opacity] duration-300",
+                  "relative block w-full origin-left rounded-2xl text-left font-bold tracking-tight transition-[color,opacity,transform,text-shadow] duration-500 ease-[var(--ease-out-expo)]",
                   page
-                    ? "px-2 py-0.5 text-[26px] leading-[1.32] md:text-[34px] md:leading-[1.28]"
+                    ? "px-2 py-1 text-[27px] leading-[1.28] md:text-[34px] md:leading-[1.25]"
                     : "px-2 py-1 text-[16px] leading-snug",
-                  isActive ? "text-accent-text opacity-100" : "text-fg-2 opacity-45 hover:text-fg hover:opacity-100",
+                  isActive
+                    ? "scale-[1.03] text-fg opacity-100 [text-shadow:0_0_28px_rgb(192_132_252/0.55)]"
+                    : i < active
+                      ? "text-fg-3 opacity-35 hover:text-fg hover:opacity-100"
+                      : "text-fg-2 opacity-50 hover:text-fg hover:opacity-100",
                 )}
               >
                 <span className="relative inline-block max-w-full">
@@ -293,7 +307,7 @@ export function LyricsView({ mode = "panel", className }: { mode?: "panel" | "pa
                       <motion.span
                         aria-hidden="true"
                         key={`${line.time}-bar`}
-                        className="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full bg-accent/50"
+                        className="grad absolute inset-x-0 -bottom-1 h-[3px] origin-left rounded-full opacity-70"
                         initial={{ scaleX: 0 }}
                         animate={{ scaleX: 1 }}
                         transition={{ duration: Math.min(length, 30), ease: "linear" }}
@@ -301,7 +315,7 @@ export function LyricsView({ mode = "panel", className }: { mode?: "panel" | "pa
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full bg-accent/50"
+                        className="grad absolute inset-x-0 -bottom-1 h-[3px] origin-left rounded-full opacity-70"
                         style={{ transform: `scaleX(${lineFraction(line, length)})` }}
                       />
                     ))}
@@ -338,27 +352,46 @@ export function LyricsView({ mode = "panel", className }: { mode?: "panel" | "pa
   );
 }
 
+/** Settings → Layout → Debug info: why there are no lyrics (not in LRCLIB, or LRCLIB couldn't be reached). */
+function LyricsDebugLine({ trackId }: { trackId: string }) {
+  const show = useAppearance((s) => s.debug);
+  const d = usePlaybackDebug((s) => s.lyrics);
+  if (!show) return null;
+  const text =
+    d && d.id === trackId
+      ? `debug lirik: ${d.outcome} · ${d.requests} permintaan, ${d.notFound} tidak ditemukan · via ${d.transport}${d.errors.length ? `\nerror: ${d.errors.join(" | ")}` : ""}`
+      : "debug lirik: belum ada catatan untuk lagu ini (dari cache, atau versi web/desktop)";
+  return <pre className="mt-2 max-w-[90vw] text-center text-[10.5px] leading-snug whitespace-pre-wrap text-fg-3">{text}</pre>;
+}
+
 /** The middle column, showing the lyrics of the track being played. The panels around it stay where they are. */
 export function LyricsPage() {
   const t = useT();
   const track = usePlayer(selectCurrent);
+  const playing = usePlayer((s) => s.status === "playing");
   const { goBack } = useLyricsNavigation();
 
   return (
-    <div className="flex min-h-full flex-col px-3 pt-1 pb-10 md:px-6">
-      <header className="sticky top-0 z-10 -mx-1 flex items-center gap-2 rounded-full bg-surface-1/85 px-1 py-2 backdrop-blur-md">
-        <IconButton label={t.common.back} size="sm" onClick={goBack}>
-          <CaretLeftIcon size={20} />
-        </IconButton>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold tracking-[0.14em] text-fg-3 uppercase">{t.lyrics.title}</p>
-          <p className="truncate text-sm font-medium">
-            {track ? [track.title, track.artist].filter(Boolean).join(" · ") : t.player.nothingPlaying}
-          </p>
+    <div className="relative flex min-h-full flex-col px-3 pb-10 md:px-6">
+      {/* The cover's own light behind the words. */}
+      <CoverGlow src={track?.thumb} />
+      {/* Clear of the notch / Dynamic Island: the bar starts below the safe area and fades the text scrolling under it. */}
+      <header className="overlay-top sticky top-0 z-10 -mx-3 bg-linear-to-b from-bg via-bg/85 to-transparent px-3 pb-4 md:-mx-6 md:px-6">
+        <div className="glass mt-2 flex items-center gap-2 rounded-full p-1.5">
+          <IconButton label={t.common.back} size="sm" onClick={goBack}>
+            <CaretLeftIcon size={20} />
+          </IconButton>
+          {track && <Vinyl src={track.thumb} spinning={playing} className="size-9" />}
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold tracking-[0.2em] text-accent-text uppercase">{t.lyrics.title}</p>
+            <p className="truncate text-[13px] font-semibold">
+              {track ? [track.title, track.artist].filter(Boolean).join(" · ") : t.player.nothingPlaying}
+            </p>
+          </div>
+          {track && <FavoriteButton track={track} size="sm" />}
         </div>
-        {track && <FavoriteButton track={track} size="sm" />}
       </header>
-      <LyricsView mode="page" className="flex-1" />
+      <LyricsView mode="page" className="relative flex-1" />
     </div>
   );
 }

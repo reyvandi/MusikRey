@@ -17,7 +17,7 @@ import {
 import { msg, tr, type MsgKey } from "../../../server/src/i18n";
 import * as library from "../../../server/src/library";
 import { loudnessOf } from "../../../server/src/directAudio";
-import { lyricsFor } from "../../../server/src/lyrics";
+import { lyricsDebug, lyricsFor, setLyricsTransport } from "../../../server/src/lyrics";
 import { findVideoFor, radio, search, suggestions } from "../../../server/src/search";
 import { HttpError, VIDEO_ID } from "../../../server/src/types";
 import { getLang, getT } from "../i18n";
@@ -27,7 +27,23 @@ import { media } from "./media";
 import { nativeFile, nativeStorage } from "./storage";
 import { recap, recordListen, sanitizeListen, useStatsStorage } from "../../../server/src/stats";
 import { forgetUrl, resolveAudio, idForUrl } from "./streams";
-import { notePlayback, usePlaybackDebug } from "../lib/debug";
+import { noteLyrics, notePlayback, usePlaybackDebug } from "../lib/debug";
+import { CapacitorHttp } from "@capacitor/core";
+
+// MusicRey: LRCLIB through the phone's own HTTP stack. The web view's fetch is cross-origin and its user-agent header
+// triggers a CORS preflight LRCLIB doesn't answer, so lyrics never arrived on the phone.
+setLyricsTransport(async (url, headers, timeoutMs) => {
+  const res = await CapacitorHttp.request({
+    url,
+    method: "GET",
+    headers,
+    responseType: "text",
+    connectTimeout: timeoutMs,
+    readTimeout: timeoutMs,
+  });
+  const body = typeof res.data === "string" ? res.data : JSON.stringify(res.data);
+  return { status: res.status, body };
+});
 
 // The Android backend: the Musike server's own code (search, genres, artists, albums, library), running on the
 // phone instead of behind HTTP. The build swaps lib/api.ts for this module (see vite.config.ts).
@@ -97,7 +113,12 @@ export const api: MusikeApi = {
   searchArtists: (q, signal) => call(() => searchArtists(q.trim().slice(0, 200), getLang()), signal),
   videoFor: (t) => call(() => findVideoFor(t.id, t.title, t.artist, t.duration)),
   lyrics: (t, signal) =>
-    call(() => lyricsFor({ id: t.id, title: t.title, artist: t.artist, album: t.album, duration: t.duration }), signal),
+    call(async () => {
+      const lyrics = await lyricsFor({ id: t.id, title: t.title, artist: t.artist, album: t.album, duration: t.duration });
+      const d = lyricsDebug(t.id);
+      if (d) noteLyrics({ id: t.id, outcome: d.outcome ?? "?", requests: d.requests, notFound: d.notFound, errors: d.errors, transport: "native HTTP" });
+      return lyrics;
+    }, signal),
   loudness: (id) => call(() => loudnessOf(id)),
   prepare: (id, signal) =>
     call(async () => {

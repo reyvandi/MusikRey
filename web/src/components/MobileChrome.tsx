@@ -50,7 +50,14 @@ export function TabBar() {
                       className="grad absolute inset-0 rounded-full shadow-[0_8px_22px_-8px_var(--accent)]"
                     />
                   )}
-                  <Icon size={22} weight={isActive ? "fill" : "regular"} className="relative shrink-0" />
+                  <motion.span
+                    className="relative shrink-0"
+                    initial={false}
+                    animate={isActive && !reduce ? { y: [0, -5, 0], scale: [1, 1.18, 1], rotate: [0, -8, 0] } : { y: 0, scale: 1, rotate: 0 }}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <Icon size={22} weight={isActive ? "fill" : "regular"} />
+                  </motion.span>
                   <motion.span
                     initial={false}
                     animate={{ maxWidth: isActive ? 90 : 0, opacity: isActive ? 1 : 0, marginLeft: isActive ? 8 : 0 }}

@@ -22,7 +22,25 @@ export interface PlaybackDebug {
   resolvedAt?: number;
 }
 
-export const usePlaybackDebug = create<{ playback: PlaybackDebug | null }>(() => ({ playback: null }));
+/** What the last lyrics lookup did (Settings → Layout → Debug info shows it in the lyrics view and the player). */
+export interface LyricsDebugInfo {
+  id: string;
+  outcome: string;
+  requests: number;
+  notFound: number;
+  errors: string[];
+  transport: string;
+}
+
+export const usePlaybackDebug = create<{ playback: PlaybackDebug | null; lyrics: LyricsDebugInfo | null }>(() => ({
+  playback: null,
+  lyrics: null,
+}));
+
+export function noteLyrics(info: LyricsDebugInfo) {
+  usePlaybackDebug.setState({ lyrics: info });
+  console.info("[MusicRey lyrics]", JSON.stringify(info));
+}
 
 /** Records (merges) what happened to a track; a new id starts a fresh record. */
 export function notePlayback(id: string, patch: Omit<Partial<PlaybackDebug>, "id">) {

@@ -107,8 +107,8 @@ function reason(e: unknown): string {
   return status ? `HTTP ${status}` : message.slice(0, 80);
 }
 
-/** "song" and "video" search YouTube Music; "youtube" searches all of YouTube (podcasts, vlogs, any creator). */
-export type SearchType = "song" | "video" | "youtube";
+/** Both search YouTube Music first, then plain YouTube when it has nothing. */
+export type SearchType = "song" | "video";
 
 /** MusicRey debug log: on a phone it shows in Safari's Web Inspector (Develop menu), on a computer in the server log. */
 function debugLog(type: SearchType, query: string, step: string, detail: string) {
@@ -139,23 +139,20 @@ async function plainYouTube(query: string, lang: Lang | undefined, type: SearchT
 }
 
 /**
- * Songs and videos: YouTube Music first; then plain YouTube search (another endpoint, videos only), which also
- * covers the Android app, where there is no yt-dlp; then yt-dlp on a computer.
- * "youtube" goes to plain YouTube straight away (YouTube Music has no podcasts, vlogs or other creators' videos).
+ * YouTube Music first; then plain YouTube search (another endpoint, videos only), which also covers the Android app,
+ * where there is no yt-dlp; then yt-dlp on a computer.
  */
 export async function search(query: string, type: SearchType, lang?: Lang): Promise<Track[]> {
   const failures: string[] = [];
-  if (type !== "youtube") {
-    try {
-      const started = Date.now();
-      const tracks = tracksFrom(await withClient((yt) => yt.music.search(query, { type }), lang), type);
-      debugLog(type, query, "YouTube Music", `${tracks.length} tracks in ${Date.now() - started} ms`);
-      if (tracks.length) return tracks;
-      failures.push("YouTube Music: no results");
-    } catch (e) {
-      debugLog(type, query, "YouTube Music failed", reason(e));
-      failures.push(`YouTube Music: ${reason(e)}`);
-    }
+  try {
+    const started = Date.now();
+    const tracks = tracksFrom(await withClient((yt) => yt.music.search(query, { type }), lang), type);
+    debugLog(type, query, "YouTube Music", `${tracks.length} tracks in ${Date.now() - started} ms`);
+    if (tracks.length) return tracks;
+    failures.push("YouTube Music: no results");
+  } catch (e) {
+    debugLog(type, query, "YouTube Music failed", reason(e));
+    failures.push(`YouTube Music: ${reason(e)}`);
   }
   try {
     const tracks = await plainYouTube(query, lang, type);

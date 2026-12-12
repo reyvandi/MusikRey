@@ -1,6 +1,8 @@
 import { DotsThreeIcon, MagnifyingGlassIcon, PauseIcon, PencilSimpleIcon, PlayIcon, ShuffleIcon, TrashIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useFlightIn } from "../lib/flight";
 import { Cover, type CoverKind } from "../components/Cover";
 import { Vinyl } from "../components/Artwork";
 import { NamePlaylistDialog } from "../components/Dialogs";
@@ -23,6 +25,23 @@ interface Props {
 /** Playlist, Favorites and History share one layout. */
 export default function Collection({ kind }: Props) {
   const { id } = useParams();
+  const reduce = useReducedMotion();
+  // The record flies in from where it was tapped (lib/flight.ts).
+  const flight = useRef<HTMLDivElement>(null);
+  useFlightIn(`pl:${kind === "playlist" ? id : kind}`, flight);
+  // Parallax: the page's scroll (the <main> scroller) drives the hero record.
+  const scrollY = useMotionValue(0);
+  useEffect(() => {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const onScroll = () => scrollY.set(main.scrollTop);
+    onScroll();
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
+  }, [scrollY]);
+  const heroY = useTransform(scrollY, [0, 320], [0, 110]);
+  const heroScale = useTransform(scrollY, [0, 320], [1, 0.8]);
+  const heroOpacity = useTransform(scrollY, [0, 280], [1, 0.2]);
   const navigate = useNavigate();
   const lib = useLibrary();
   const playList = usePlayer((s) => s.playList);
@@ -71,15 +90,17 @@ export default function Collection({ kind }: Props) {
       <div className="relative">
         <CoverGlow src={tracks[0]?.thumb} />
         <div className="relative flex flex-col items-center gap-5 px-4 pt-4 pb-6 md:flex-row md:items-end md:gap-8 md:px-6 md:pt-10">
-          {/* The playlist as a record, in soft concentric halos. */}
-          <span className="relative grid size-[248px] shrink-0 place-items-center md:size-60">
+          {/* The playlist as a record, in soft concentric halos. Scrolling lifts it away a little slower (parallax). */}
+          <motion.span style={reduce ? undefined : { y: heroY, scale: heroScale, opacity: heroOpacity }} className="relative grid size-[248px] shrink-0 place-items-center md:size-60">
             <span aria-hidden="true" className="absolute inset-0 rounded-full border border-[var(--line)]" />
             <span aria-hidden="true" className="absolute inset-[-18px] rounded-full border border-dashed border-[var(--line)] opacity-60" />
             <span aria-hidden="true" className="absolute top-[-5px] left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_2px_var(--accent)]" />
-            <Vinyl grooves spinning={playing} speed="slow" className="size-[208px] shadow-[0_0_0_10px_rgb(255_255_255/0.035),0_0_0_22px_rgb(255_255_255/0.02),0_30px_60px_-18px_rgb(0_0_0/0.8)] md:size-52">
-              <Cover kind={kind} tracks={tracks} iconSize={64} className="size-full" />
-            </Vinyl>
-          </span>
+            <div ref={flight} className="rounded-full">
+              <Vinyl grooves spinning={playing} speed="slow" className="size-[208px] shadow-[0_0_0_10px_rgb(255_255_255/0.035),0_0_0_22px_rgb(255_255_255/0.02),0_30px_60px_-18px_rgb(0_0_0/0.8)] md:size-52">
+                <Cover kind={kind} tracks={tracks} iconSize={64} className="size-full" />
+              </Vinyl>
+            </div>
+          </motion.span>
           <div className="flex min-w-0 flex-col items-center gap-1.5 text-center md:items-start md:text-left">
             <span className="text-[11px] font-bold tracking-[0.22em] text-accent-text uppercase">{label}</span>
             <h1 className="grad-text max-w-full pb-1 text-[34px] leading-[1.05] font-extrabold tracking-[-1.2px] break-words md:text-5xl lg:text-6xl">{name}</h1>

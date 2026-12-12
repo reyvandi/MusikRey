@@ -73,8 +73,8 @@ function playlistIdFromUrl(text: string): string | null {
   }
 }
 
-type Kind = "song" | "video" | "youtube" | "album" | "artist";
-const KIND_PARAM: Record<Kind, string | null> = { song: null, video: "videos", youtube: "youtube", album: "albums", artist: "artists" };
+type Kind = "song" | "video" | "album" | "artist";
+const KIND_PARAM: Record<Kind, string | null> = { song: null, video: "videos", album: "albums", artist: "artists" };
 
 /** What the last search did, for the Debug info switch in Settings (and the console). */
 interface SearchDebug {
@@ -330,7 +330,6 @@ export default function Search() {
             <div role="tablist" aria-label={t.search.resultType} className="no-scrollbar flex max-w-full gap-2 overflow-x-auto">
               {tab("song", t.search.songs)}
               {tab("video", t.search.videos)}
-              {tab("youtube", t.search.youtube)}
               {tab("album", t.search.albums)}
               {tab("artist", t.search.artists)}
             </div>
@@ -456,7 +455,7 @@ export default function Search() {
           <pre className="card mx-2 mt-4 overflow-x-auto rounded-[22px] p-4 text-[11px] leading-relaxed whitespace-pre-wrap text-fg-2 md:mx-3">
             {[
               `MusicRey debug · search`,
-              `tab: ${debugInfo.kind}${debugInfo.kind === "youtube" ? " (YouTube biasa)" : debugInfo.kind === "song" || debugInfo.kind === "video" ? " (YouTube Music, lalu YouTube biasa kalau kosong)" : ""}`,
+              `tab: ${debugInfo.kind}${debugInfo.kind === "song" || debugInfo.kind === "video" ? " (YouTube Music, lalu YouTube biasa kalau kosong)" : ""}`,
               `query: "${debugInfo.query}"`,
               `waktu: ${debugInfo.ms} ms`,
               debugInfo.count !== undefined ? `hasil: ${debugInfo.count}` : null,

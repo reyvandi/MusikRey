@@ -109,16 +109,48 @@ const qs = (params: Record<string, string | number | undefined>): string => {
   return search.toString();
 };
 
-async function getJson<T>(path: string): Promise<T | null> {
+/**
+ * How requests reach LRCLIB. Default: fetch (server, desktop). The phone apps set a native transport
+ * (MusicRey): a web view's fetch is cross-origin there, and the user-agent header makes the browser ask LRCLIB
+ * for permission first (CORS preflight), which fails, so every song looked like it had no lyrics.
+ */
+export type LyricsTransport = (url: string, headers: Record<string, string>, timeoutMs: number) => Promise<{ status: number; body: string }>;
+
+let transport: LyricsTransport = async (url, headers, timeoutMs) => {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+  return { status: res.status, body: await res.text() };
+};
+
+export function setLyricsTransport(next: LyricsTransport) {
+  transport = next;
+}
+
+/** MusicRey debug: what each lookup did, by track id (requests, HTTP answers, errors, outcome). */
+export interface LyricsDebug {
+  requests: number;
+  notFound: number;
+  errors: string[];
+  outcome?: string;
+}
+const debugById = new Map<string, LyricsDebug>();
+export const lyricsDebug = (id: string): LyricsDebug | undefined => debugById.get(id);
+
+async function getJson<T>(path: string, debug?: LyricsDebug): Promise<T | null> {
+  if (debug) debug.requests++;
   try {
-    const res = await fetch(`${ENDPOINT}${path}`, {
-      headers: { "user-agent": USER_AGENT, accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const res = await transport(`${ENDPOINT}${path}`, { "user-agent": USER_AGENT, accept: "application/json" }, TIMEOUT_MS);
     // A 404 is LRCLIB's "no lyrics for this one", not a failure.
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
+    if (res.status === 404) {
+      if (debug) debug.notFound++;
+      return null;
+    }
+    if (res.status < 200 || res.status >= 300) {
+      debug?.errors.push(`HTTP ${res.status}`);
+      return null;
+    }
+    return JSON.parse(res.body) as T;
+  } catch (e) {
+    debug?.errors.push(((e as Error)?.message || String(e)).slice(0, 120));
     return null;
   }
 }
@@ -170,15 +202,15 @@ function pick(hits: Hit[], duration: number): Lyrics | null {
   return best.lyrics;
 }
 
-async function lookup(request: LyricsRequest): Promise<Lyrics | null> {
+async function lookup(request: LyricsRequest, debug?: LyricsDebug): Promise<Lyrics | null> {
   const artist = cleanArtist(request.artist ?? "");
   const duration = request.duration && request.duration > 0 ? Math.round(request.duration) : 0;
   for (const track_name of titleVariants(request.title)) {
-    const exact = await getJson<Hit>(`/get?${qs({ artist_name: artist || undefined, track_name, duration: duration || undefined })}`);
+    const exact = await getJson<Hit>(`/get?${qs({ artist_name: artist || undefined, track_name, duration: duration || undefined })}`, debug);
     const exactLyrics = exact ? toLyrics(exact) : null;
     if (exactLyrics?.synced) return exactLyrics;
     // The exact lookup only accepts one recording; the search finds the same song timed for another edition.
-    const hits = await getJson<Hit[]>(`/search?${qs({ track_name, artist_name: artist || undefined })}`);
+    const hits = await getJson<Hit[]>(`/search?${qs({ track_name, artist_name: artist || undefined })}`, debug);
     const found = pick(hits ?? [], duration);
     if (found) return found;
     if (exactLyrics) return exactLyrics;
@@ -201,9 +233,25 @@ export function lyricsFor(request: LyricsRequest): Promise<Lyrics | null> {
   const running = inflight.get(request.id);
   if (running) return running;
 
-  const job = lookup(request)
-    .catch(() => null)
+  const debug: LyricsDebug = { requests: 0, notFound: 0, errors: [] };
+  debugById.set(request.id, debug);
+  if (debugById.size > 200) debugById.delete(debugById.keys().next().value as string);
+  const job = lookup(request, debug)
+    .catch((e) => {
+      debug.errors.push(((e as Error)?.message || String(e)).slice(0, 120));
+      return null;
+    })
     .then((lyrics) => {
+      debug.outcome = lyrics
+        ? lyrics.instrumental
+          ? "instrumental"
+          : `found (${lyrics.synced ? "synced" : "plain"}, ${lyrics.lines.length} lines)`
+        : debug.errors.length
+          ? "failed to reach LRCLIB"
+          : "not in LRCLIB";
+      console.info(`[MusicRey lyrics] ${request.id} "${request.title}": ${debug.outcome}; ${debug.requests} requests, ${debug.notFound} not found${debug.errors.length ? `, errors: ${debug.errors.join(" | ")}` : ""}`);
+      // A network failure isn't "no lyrics": don't remember it for a day, so the next try asks again.
+      if (!lyrics && debug.errors.length) return lyrics;
       cache.set(request.id, { at: Date.now(), lyrics });
       if (cache.size > CACHE_MAX) {
         const oldest = cache.keys().next().value;

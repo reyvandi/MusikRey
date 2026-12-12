@@ -8,6 +8,7 @@ import { NamePlaylistDialog } from "../components/Dialogs";
 import { PageHeader } from "../components/Page";
 import { useT } from "../i18n";
 import { paths } from "../lib/routes";
+import { markFlight } from "../lib/flight";
 import { IconButton } from "../components/IconButton";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
@@ -104,7 +105,11 @@ export default function Library() {
         <ul className="stagger grid grid-cols-2 gap-x-4 gap-y-6 px-4 md:grid-cols-4 md:px-6 xl:grid-cols-6">
           {playlists.map((p) => (
             <li key={p.id}>
-              <Link to={paths.playlist(p.id)} className="press flex flex-col items-center gap-3 text-center">
+              <Link
+                to={paths.playlist(p.id)}
+                onClick={(e) => markFlight(`pl:${p.id}`, e.currentTarget.querySelector(".vinyl"))}
+                className="press flex flex-col items-center gap-3 text-center"
+              >
                 <Vinyl grooves className="aspect-square w-full shadow-[0_20px_40px_-20px_rgb(0_0_0/0.85)]">
                   <Cover kind="playlist" tracks={p.tracks} iconSize={36} className="size-full" />
                 </Vinyl>

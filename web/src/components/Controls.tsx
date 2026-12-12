@@ -14,6 +14,7 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
 import { capabilities } from "../lib/api";
@@ -34,7 +35,24 @@ export function PlayPauseIcon({ size = 22 }: { size?: number }) {
       </span>
     );
   }
-  return status === "playing" ? <PauseIcon size={size} weight="fill" /> : <PlayIcon size={size} weight="fill" />;
+  const playing = status === "playing";
+  // Play and pause morph into each other: the old glyph spins and shrinks away as the new one springs in.
+  return (
+    <span className="relative grid place-items-center" style={{ width: size, height: size }} aria-hidden="true">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span
+          key={playing ? "pause" : "play"}
+          className="absolute inset-0 grid place-items-center"
+          initial={{ scale: 0.4, rotate: -90, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          exit={{ scale: 0.4, rotate: 90, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 500, damping: 28 }}
+        >
+          {playing ? <PauseIcon size={size} weight="fill" /> : <PlayIcon size={size} weight="fill" />}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
 }
 
 export function Transport({ big = false }: { big?: boolean }) {
@@ -199,16 +217,47 @@ export function FavoriteButton({ track, size = "md", tone }: { track: Track | nu
   const isFavorite = useLibrary((s) => !!track && s.favorites.some((t) => t.id === track.id));
   const toggle = useLibrary((s) => s.toggleFavorite);
   const t = useT();
+  const reduce = useReducedMotion();
+  // Bumped on every "add to favorites": the heart pops and a ring of sparks flies out.
+  const [pop, setPop] = useState(0);
+  const px = size === "lg" ? 24 : 19;
   return (
     <IconButton
       label={isFavorite ? t.common.removeFromFavorites : t.common.addToFavorites}
       active={isFavorite}
       size={size}
       disabled={!track}
-      onClick={() => track && void toggle(track)}
-      className={tone === "fav" && isFavorite ? "text-[var(--fav)]! drop-shadow-[0_0_10px_var(--fav)]" : undefined}
+      onClick={() => {
+        if (!track) return;
+        if (!isFavorite) setPop((n) => n + 1);
+        void toggle(track);
+      }}
+      className={cn("overflow-visible", tone === "fav" && isFavorite && "text-[var(--fav)]! drop-shadow-[0_0_10px_var(--fav)]")}
     >
-      <HeartIcon size={size === "lg" ? 24 : 19} weight={isFavorite ? "fill" : "regular"} />
+      <motion.span
+        key={pop}
+        className="relative grid place-items-center"
+        initial={false}
+        animate={pop && !reduce ? { scale: [1, 1.45, 0.9, 1.08, 1] } : { scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <HeartIcon size={px} weight={isFavorite ? "fill" : "regular"} />
+        {pop > 0 && isFavorite && !reduce &&
+          Array.from({ length: 8 }, (_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <motion.span
+                key={i}
+                aria-hidden="true"
+                className="pointer-events-none absolute size-1.5 rounded-full"
+                style={{ background: i % 2 ? "var(--fav)" : "var(--accent)" }}
+                initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                animate={{ x: Math.cos(a) * px * 1.1, y: Math.sin(a) * px * 1.1, scale: 0, opacity: 0 }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              />
+            );
+          })}
+      </motion.span>
     </IconButton>
   );
 }

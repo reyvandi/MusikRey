@@ -377,8 +377,11 @@
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
-    filter: blur(6px);
+    transform: translate3d(0, 26px, 0) scale(0.965);
+    filter: blur(10px);
+  }
+  60% {
+    opacity: 1;
   }
   to {
     opacity: 1;
@@ -388,7 +391,13 @@
   }
 }
 .page-enter {
-  animation: page-in 0.55s var(--ease-out-expo) both;
+  animation: page-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 0;
+}
+
+/* Track rows rise in one after another (delay set per row, capped). */
+.row-in {
+  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Children arrive one after another, the first time a list or a shelf shows. */
@@ -402,8 +411,9 @@
     transform: none;
   }
 }
+/* backwards, not both: once in, the element's own transforms (press feedback) work again. */
 .stagger > * {
-  animation: rise-in 0.6s var(--ease-out-expo) both;
+  animation: rise-in 0.6s var(--ease-out-expo) backwards;
 }
 .stagger > *:nth-child(1) { animation-delay: 0.03s; }
 .stagger > *:nth-child(2) { animation-delay: 0.07s; }
@@ -536,6 +546,7 @@
   .vinyl-spin,
   .skeleton,
   .page-enter,
+  .row-in,
   .stagger > *,
   .aurora > i,
   .cover-aurora > img,
