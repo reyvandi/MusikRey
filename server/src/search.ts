@@ -107,25 +107,62 @@ function reason(e: unknown): string {
   return status ? `HTTP ${status}` : message.slice(0, 80);
 }
 
+/** "song" and "video" search YouTube Music; "youtube" searches all of YouTube (podcasts, vlogs, any creator). */
+export type SearchType = "song" | "video" | "youtube";
+
+/** MusicRey debug log: on a phone it shows in Safari's Web Inspector (Develop menu), on a computer in the server log. */
+function debugLog(type: SearchType, query: string, step: string, detail: string) {
+  console.info(`[MusicRey search] type=${type} q="${query.slice(0, 60)}" ${step}: ${detail}`);
+}
+
+/** Live and upcoming streams can't be played as audio, so they're left out of plain YouTube results. */
+function isLiveOrUpcoming(item: any): boolean {
+  if (item?.is_live || item?.is_upcoming) return true;
+  const badges: unknown[] = Array.isArray(item?.badges) ? item.badges : [];
+  return badges.some((b: any) => /\blive\b|ao vivo|langsung/i.test(String(b?.label ?? b?.text ?? "")));
+}
+
+/** Plain YouTube search (the endpoint youtube.com uses), videos only. */
+async function plainYouTube(query: string, lang: Lang | undefined, type: SearchType): Promise<Track[]> {
+  const started = Date.now();
+  const result = await withClient((yt) => yt.search(query, { type: "video" }), lang);
+  const items: unknown[] = (result.videos as unknown[] | undefined) ?? [];
+  const playable = items.filter((v) => !isLiveOrUpcoming(v));
+  const tracks = playable.map((v) => toTrack(v, "video")).filter((t): t is Track => !!t);
+  debugLog(
+    type,
+    query,
+    "YouTube",
+    `${items.length} items, ${items.length - playable.length} live/upcoming skipped, ${tracks.length} tracks in ${Date.now() - started} ms`,
+  );
+  return tracks;
+}
+
 /**
- * YouTube Music first; then plain YouTube search (another endpoint, videos only), which also covers the Android app,
- * where there is no yt-dlp; then yt-dlp on a computer.
+ * Songs and videos: YouTube Music first; then plain YouTube search (another endpoint, videos only), which also
+ * covers the Android app, where there is no yt-dlp; then yt-dlp on a computer.
+ * "youtube" goes to plain YouTube straight away (YouTube Music has no podcasts, vlogs or other creators' videos).
  */
-export async function search(query: string, type: "song" | "video", lang?: Lang): Promise<Track[]> {
+export async function search(query: string, type: SearchType, lang?: Lang): Promise<Track[]> {
   const failures: string[] = [];
-  try {
-    const tracks = tracksFrom(await withClient((yt) => yt.music.search(query, { type }), lang), type);
-    if (tracks.length) return tracks;
-    failures.push("YouTube Music: no results");
-  } catch (e) {
-    failures.push(`YouTube Music: ${reason(e)}`);
+  if (type !== "youtube") {
+    try {
+      const started = Date.now();
+      const tracks = tracksFrom(await withClient((yt) => yt.music.search(query, { type }), lang), type);
+      debugLog(type, query, "YouTube Music", `${tracks.length} tracks in ${Date.now() - started} ms`);
+      if (tracks.length) return tracks;
+      failures.push("YouTube Music: no results");
+    } catch (e) {
+      debugLog(type, query, "YouTube Music failed", reason(e));
+      failures.push(`YouTube Music: ${reason(e)}`);
+    }
   }
   try {
-    const result = await withClient((yt) => yt.search(query, { type: "video" }), lang);
-    const tracks = (result.videos ?? []).map((v) => toTrack(v, "video")).filter((t): t is Track => !!t);
+    const tracks = await plainYouTube(query, lang, type);
     if (tracks.length) return tracks;
     failures.push("YouTube: no results");
   } catch (e) {
+    debugLog(type, query, "YouTube failed", reason(e));
     failures.push(`YouTube: ${reason(e)}`);
   }
   let entries: Awaited<ReturnType<typeof ytdlpSearch>>;

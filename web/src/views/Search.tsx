@@ -25,6 +25,7 @@ import { cn } from "../lib/format";
 import { paths } from "../lib/routes";
 import type { AlbumCard, ArtistCard, Track } from "../lib/types";
 import { usePlayer } from "../player/player";
+import { useAppearance } from "../stores/appearance";
 import { parseList } from "./BatchSearch";
 
 const RECENT_KEY = "musike:recent-searches";
@@ -72,8 +73,17 @@ function playlistIdFromUrl(text: string): string | null {
   }
 }
 
-type Kind = "song" | "video" | "album" | "artist";
-const KIND_PARAM: Record<Kind, string | null> = { song: null, video: "videos", album: "albums", artist: "artists" };
+type Kind = "song" | "video" | "youtube" | "album" | "artist";
+const KIND_PARAM: Record<Kind, string | null> = { song: null, video: "videos", youtube: "youtube", album: "albums", artist: "artists" };
+
+/** What the last search did, for the Debug info switch in Settings (and the console). */
+interface SearchDebug {
+  kind: Kind;
+  query: string;
+  ms: number;
+  count?: number;
+  error?: string;
+}
 const kindOf = (param: string | null): Kind =>
   (Object.keys(KIND_PARAM) as Kind[]).find((k) => KIND_PARAM[k] !== null && KIND_PARAM[k] === param) ?? "song";
 
@@ -95,6 +105,8 @@ export default function Search() {
   const [recent, setRecent] = useState(readRecent);
   const [linkTrack, setLinkTrack] = useState<Track | "loading" | "error" | null>(null);
   const [retry, setRetry] = useState(0);
+  const [debugInfo, setDebugInfo] = useState<SearchDebug | null>(null);
+  const showDebug = useAppearance((s) => s.debug);
   const [genresOpen, setGenresOpenState] = useState(() => genresOpenMemo);
   const input = useRef<HTMLInputElement>(null);
   const isMd = useMediaQuery(MD);
@@ -139,6 +151,8 @@ export default function Search() {
       return;
     }
     const ctrl = new AbortController();
+    const started = performance.now();
+    let count: number | undefined;
     setState("loading");
     // Only the list for the current tab is kept, so switching tabs never shows another tab's results.
     const show = (next: { tracks?: Track[]; albums?: AlbumCard[]; artists?: ArtistCard[] }) => {
@@ -148,12 +162,15 @@ export default function Search() {
     };
     const found: Promise<unknown> =
       kind === "album"
-        ? api.searchAlbums(q, ctrl.signal).then((list) => show({ albums: list }))
+        ? api.searchAlbums(q, ctrl.signal).then((list) => ((count = list.length), show({ albums: list })))
         : kind === "artist"
-          ? api.searchArtists(q, ctrl.signal).then((list) => show({ artists: list }))
-          : api.search(q, kind, ctrl.signal).then((list) => show({ tracks: list }));
+          ? api.searchArtists(q, ctrl.signal).then((list) => ((count = list.length), show({ artists: list })))
+          : api.search(q, kind, ctrl.signal).then((list) => ((count = list.length), show({ tracks: list })));
     found
       .then(() => {
+        const info = { kind, query: q, ms: Math.round(performance.now() - started), count };
+        console.info("[MusicRey search]", info);
+        setDebugInfo(info);
         setState("ok");
         const next = [q, ...readRecent().filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 8);
         saveRecent(next);
@@ -161,6 +178,9 @@ export default function Search() {
       })
       .catch((e: Error) => {
         if (e.name === "AbortError") return;
+        const info = { kind, query: q, ms: Math.round(performance.now() - started), error: `${e.name}: ${e.message}` };
+        console.warn("[MusicRey search]", info);
+        setDebugInfo(info);
         setError(e.message);
         setState("error");
       });
@@ -310,6 +330,7 @@ export default function Search() {
             <div role="tablist" aria-label={t.search.resultType} className="no-scrollbar flex max-w-full gap-2 overflow-x-auto">
               {tab("song", t.search.songs)}
               {tab("video", t.search.videos)}
+              {tab("youtube", t.search.youtube)}
               {tab("album", t.search.albums)}
               {tab("artist", t.search.artists)}
             </div>
@@ -429,6 +450,23 @@ export default function Search() {
         )}
 
         {!linkId && state === "ok" && results && results.length > 0 && <TrackList tracks={results} showAlbum={kind === "song"} />}
+
+        {/* Settings → Debug info: what the last search did. */}
+        {!linkId && showDebug && debugInfo && state !== "loading" && (
+          <pre className="card mx-2 mt-4 overflow-x-auto rounded-[22px] p-4 text-[11px] leading-relaxed whitespace-pre-wrap text-fg-2 md:mx-3">
+            {[
+              `MusicRey debug · search`,
+              `tab: ${debugInfo.kind}${debugInfo.kind === "youtube" ? " (YouTube biasa)" : debugInfo.kind === "song" || debugInfo.kind === "video" ? " (YouTube Music, lalu YouTube biasa kalau kosong)" : ""}`,
+              `query: "${debugInfo.query}"`,
+              `waktu: ${debugInfo.ms} ms`,
+              debugInfo.count !== undefined ? `hasil: ${debugInfo.count}` : null,
+              debugInfo.error ? `error: ${debugInfo.error}` : null,
+              `platform: ${navigator.userAgent.includes("iPhone") ? "iPhone" : navigator.userAgent.includes("Android") ? "Android" : "lainnya"}`,
+            ]
+              .filter(Boolean)
+              .join("\n")}
+          </pre>
+        )}
 
         {!linkId && state === "idle" && (
           <div className="px-2 md:px-3">

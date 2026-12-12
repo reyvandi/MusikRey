@@ -12,6 +12,8 @@ export interface Appearance {
   compactSidebar: boolean;
   albumColumn: boolean;
   texture: boolean;
+  /** MusicRey: show debug details (e.g. under search results). */
+  debug: boolean;
   homeShortcuts: boolean;
   homeRecent: boolean;
   homeFavorites: boolean;
@@ -24,6 +26,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   compactSidebar: false,
   albumColumn: true,
   texture: true,
+  debug: false,
   homeShortcuts: true,
   homeRecent: true,
   homeFavorites: true,

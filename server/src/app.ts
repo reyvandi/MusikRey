@@ -73,7 +73,8 @@ export async function startServer(opts: StartOptions = {}): Promise<RunningServe
 
   app.get("/api/search", async (req) => {
     const { q, type } = req.query as { q?: string; type?: string };
-    return { tracks: await search(query(q), type === "video" ? "video" : "song", langOf(req)) };
+    const kind = type === "video" || type === "youtube" ? type : "song";
+    return { tracks: await search(query(q), kind, langOf(req)) };
   });
 
   app.get("/api/suggest", async (req) => {

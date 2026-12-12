@@ -158,6 +158,7 @@ export function LayoutSection() {
         />
         <SwitchRow label={t.customize.albumColumn} checked={a.albumColumn} onChange={(v) => a.set({ albumColumn: v })} />
         <SwitchRow label={t.customize.texture} checked={a.texture} onChange={(v) => a.set({ texture: v })} />
+        <SwitchRow label={t.customize.debug} body={t.customize.debugBody} checked={a.debug} onChange={(v) => a.set({ debug: v })} />
       </div>
 
       <p className="pt-2 text-[13px] text-fg-2">{t.customize.home}</p>
