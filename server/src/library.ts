@@ -3,7 +3,8 @@ import { ARTIST_ID, HttpError, VIDEO_ID, type Library, type Playlist, type Track
 
 // No Node-only imports here: the Android app runs this same module, with its own storage.
 
-const HISTORY_LIMIT = 60;
+// MusicRey: only the 10 most recent tracks are kept (was 60).
+const HISTORY_LIMIT = 10;
 
 /** Where the library is kept: a file on the server and the desktop app, app storage on Android. */
 export interface LibraryStorage {

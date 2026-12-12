@@ -72,7 +72,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   },
 
   recordPlay: (track) => {
-    set((s) => ({ history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, 60) }));
+    set((s) => ({ history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, 10) }));
     api.pushHistory(track).catch(() => {});
   },
 

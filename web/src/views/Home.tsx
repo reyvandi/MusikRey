@@ -229,7 +229,7 @@ export default function Home() {
             <section className="flex flex-col gap-3.5">
               <SectionHead icon={<SparkleIcon size={15} weight="fill" />} title={t.nav.recentlyPlayed} to={paths.history} />
               <div className="no-scrollbar flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:scroll-px-6 md:px-6">
-                {history.slice(0, 16).map((tr, i) => (
+                {history.slice(0, 10).map((tr, i) => (
                   <RecentDisc key={tr.id} track={tr} onPlay={() => playList(history, i)} />
                 ))}
               </div>
