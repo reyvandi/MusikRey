@@ -1,5 +1,5 @@
 import { CheckIcon, HeartIcon, PlayIcon, PlaylistIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { TOUCH, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
 import { cn, formatTime } from "../lib/format";
@@ -7,11 +7,12 @@ import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer } from "../player/player";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
+import { useLongPress } from "../lib/longPress";
 import { Artwork } from "./Artwork";
 import { Equalizer } from "./Brand";
 
 /** Was this right click or long press on `el`? (On a phone's long press the event carries the finger's position.) */
-export function pressedOn(el: Element | null, e: MouseEvent) {
+export function pressedOn(el: Element | null, e: { clientX: number; clientY: number }) {
   if (!el) return false;
   const r = el.getBoundingClientRect();
   return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
@@ -195,14 +196,21 @@ export function SelectableRow({
   const t = useT();
   const play = onPlay;
 
+  // MusicRey: hold a row (touch) = the ⋯ menu (Add to playlist…); on the artwork, picks the song.
+  const hold = useLongPress((at) => {
+    if (pressedOn(art.current, at)) onToggle();
+    else openMenu({ track, x: at.clientX, y: at.clientY, select: { selected, toggle: onToggle } });
+  });
+
   return (
     <div
+      {...hold}
       onContextMenu={(e) => {
         e.preventDefault();
         if (!touch || pressedOn(art.current, e)) onToggle();
         else openMenu({ track, x: e.clientX, y: e.clientY, select: { selected, toggle: onToggle } });
       }}
-      className="group flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-surface-2 md:px-3"
+      className="group flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors select-none hover:bg-surface-2 active:bg-surface-2 md:px-3 [-webkit-touch-callout:none]"
     >
       {(checks || !touch) && (
         <button

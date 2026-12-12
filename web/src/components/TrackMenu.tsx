@@ -61,6 +61,10 @@ export function TrackMenu() {
   const t = useT();
   const navigate = useNavigate();
   const [pos, setPos] = useState({ left: 0, top: 0 });
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (menu) openedAt.current = Date.now();
+  }, [menu]);
 
   useLayoutEffect(() => {
     if (!menu || !isMd || !box.current) return;
@@ -97,6 +101,10 @@ export function TrackMenu() {
           <div className="mx-3 my-1 h-px bg-line" />
         </>
       )}
+      {/* MusicRey: first, it's what holding a song is mostly for. */}
+      <Item icon={<PlaylistIcon size={18} className="text-accent-text" />} onClick={() => openAddToPlaylist([menu.track])}>
+        {t.trackMenu.addToPlaylist}
+      </Item>
       <Item icon={<PlayIcon size={18} />} onClick={run(() => usePlayer.getState().playTrack(menu.track))}>
         {t.trackMenu.playNow}
       </Item>
@@ -115,9 +123,6 @@ export function TrackMenu() {
         onClick={run(() => void useLibrary.getState().toggleFavorite(menu.track))}
       >
         {isFavorite ? t.common.removeFromFavorites : t.common.addToFavorites}
-      </Item>
-      <Item icon={<PlaylistIcon size={18} />} onClick={() => openAddToPlaylist([menu.track])}>
-        {t.trackMenu.addToPlaylist}
       </Item>
       {downloadsAvailable &&
         (downloadState === "done" ? (
@@ -172,7 +177,8 @@ export function TrackMenu() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={close}
+            // MusicRey: a menu opened by holding a song mustn't close when that same finger lifts.
+            onClick={() => Date.now() - openedAt.current > 450 && close()}
           />
           {isMd ? (
             <motion.div

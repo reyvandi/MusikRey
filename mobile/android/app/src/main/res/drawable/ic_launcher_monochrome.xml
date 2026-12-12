@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed icon (Android 13+): the logo at the size of the colored one, in the launcher's tint. -->
+<!-- Themed icon (Android 13+): MusicRey's R with its record, at the size of the colored one, in the launcher's tint. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateX="32" android:translateY="32" android:scaleX="1.5714" android:scaleY="1.5714">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M4,0a4,4 0 0 1 4,4v20a4,4 0 0 1 -8,0v-20a4,4 0 0 1 4,-4z M14,0a4,4 0 0 1 4,4v8a4,4 0 0 1 -8,0v-8a4,4 0 0 1 4,-4z M24,0a4,4 0 0 1 4,4v20a4,4 0 0 1 -8,0v-20a4,4 0 0 1 4,-4z" />
+    <group android:translateX="14.040" android:translateY="14.040" android:scaleX="0.07805" android:scaleY="0.07805">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M330,200a56,56 0 0 1 56,56v512a56,56 0 0 1 -112,0v-512a56,56 0 0 1 56,-56z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="112" android:strokeLineCap="round" android:pathData="M532,560L712,800" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M552,200a200,200 0 1 1 0,400a200,200 0 1 1 0,-400z M552,366a34,34 0 1 0 0,68a34,34 0 1 0 0,-68z" />
     </group>
 </vector>

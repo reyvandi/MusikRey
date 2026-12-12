@@ -21,6 +21,7 @@ import { Vinyl } from "./Artwork";
 import { downloadsAvailable, useDownloads } from "../lib/downloads";
 import { useOnline } from "../hooks/useOnline";
 import { Equalizer } from "./Brand";
+import { useLongPress } from "../lib/longPress";
 import { Check, pressedOn, SelectedCount, SelectionBar, Short } from "./Selection";
 
 interface RowProps {
@@ -78,8 +79,22 @@ const TrackRow = memo(function TrackRow({
     });
   };
 
+  // MusicRey: hold a row (touch) = the ⋯ menu; on the artwork of a pickable list, picks it (like the right click).
+  const hold = useLongPress((at) => {
+    if (touch && selectable && onToggle && pressedOn(art.current, at)) onToggle();
+    else
+      openMenu({
+        track,
+        playlistId,
+        x: at.clientX,
+        y: at.clientY,
+        select: touch && selectable && onToggle ? { selected: !!selected, toggle: onToggle } : undefined,
+      });
+  });
+
   return (
     <li
+      {...hold}
       onContextMenu={(e) => {
         // On a touch screen, in a list you can pick from, a long press on the artwork picks the track; anywhere else
         // it opens the menu, which has "Select" too. A right click always opens the menu.

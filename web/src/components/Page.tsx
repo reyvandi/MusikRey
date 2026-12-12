@@ -35,7 +35,7 @@ export function PageHeader({
     >
       <div className="flex h-14 items-center gap-3 px-4 md:h-16 md:px-6">
         {title ? (
-          <VinylMark className="size-7 md:hidden" />
+          <VinylMark className="h-7 w-6 md:hidden" />
         ) : (
           <Logo className="md:hidden" />
         )}
