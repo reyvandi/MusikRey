@@ -137,7 +137,7 @@ function Skeleton() {
 function Notice({ icon, text, children }: { icon: ReactNode; text: string; children?: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center text-sm text-fg-2">
-      <span className="grid size-12 place-items-center rounded-[14px] bg-surface-3 text-fg-3">{icon}</span>
+      <span className="grid size-12 place-items-center rounded-[20px] bg-surface-3 text-fg-3">{icon}</span>
       <p className="max-w-[34ch]">{text}</p>
       {children}
     </div>
@@ -277,7 +277,7 @@ export function LyricsView({ mode = "panel", className }: { mode?: "panel" | "pa
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => jumpTo(line.time)}
                 className={cn(
-                  "relative block w-full rounded-lg text-left font-semibold transition-[color,opacity] duration-300",
+                  "relative block w-full rounded-xl text-left font-semibold transition-[color,opacity] duration-300",
                   page
                     ? "px-2 py-0.5 text-[26px] leading-[1.32] md:text-[34px] md:leading-[1.28]"
                     : "px-2 py-1 text-[16px] leading-snug",

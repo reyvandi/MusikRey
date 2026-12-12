@@ -30,7 +30,7 @@ function Item({ icon, children, onClick, danger }: { icon: ReactNode; children: 
       role="menuitem"
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] transition-colors md:py-2 md:text-sm",
+        "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[15px] transition-colors md:py-2 md:text-sm",
         "hover:bg-surface-3 focus-visible:bg-surface-3",
         danger ? "text-danger" : "text-fg",
       )}
@@ -174,7 +174,7 @@ export function TrackMenu() {
               <div className="island-core p-2">
                 <div className="mx-auto mt-1 mb-2 h-1 w-9 rounded-full bg-surface-4" />
                 <div className="flex items-center gap-3 px-3 pb-3">
-                  <Artwork src={menu.track.thumb} className="size-12 rounded-[10px]" />
+                  <Artwork src={menu.track.thumb} className="size-12 rounded-[14px]" />
                   <div className="min-w-0">
                     <p className="truncate font-medium">{menu.track.title}</p>
                     <p className="truncate text-sm text-fg-2">{menu.track.artist}</p>

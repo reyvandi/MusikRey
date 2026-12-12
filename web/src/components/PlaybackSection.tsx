@@ -16,7 +16,7 @@ export function SwitchRow({
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2.5 ring-1 ring-line">
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface-1 px-3 py-2.5 ring-1 ring-line">
       <span>
         <span className="block text-sm font-medium">{label}</span>
         <span className="block text-xs text-fg-2">{body}</span>

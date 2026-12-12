@@ -45,7 +45,7 @@ export const PALETTES = [
 /** Tampilan asli Musike: tanpa data-palette, mengikuti pilihan Gelap/Terang di Settings. */
 export const DEFAULT_PALETTE = "default" as const;
 /** Lingkaran contoh untuk pilihan default: gelap asli, terang asli, Volt. */
-export const DEFAULT_SWATCH: readonly string[] = ["#0b0c0f", "#e9ebef", "#c3ec52"];
+export const DEFAULT_SWATCH: readonly string[] = ["#08070c", "#f3f1f8", "#c084fc"];
 
 export type PaletteId = typeof DEFAULT_PALETTE | (typeof PALETTES)[number]["id"];
 

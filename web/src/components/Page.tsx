@@ -5,7 +5,7 @@ import { useT } from "../i18n";
 import { cn } from "../lib/format";
 import { needsAttention, useSystem } from "../stores/system";
 import { useUi } from "../stores/ui";
-import { LogoMark } from "./Brand";
+import { Logo, VinylMark } from "./Brand";
 import { IconButton } from "./IconButton";
 
 /** Sticky page header. On phones it carries the brand mark and the settings entry, since there is no rail. */
@@ -34,16 +34,20 @@ export function PageHeader({
       )}
     >
       <div className="flex h-14 items-center gap-3 px-4 md:h-16 md:px-6">
-        <LogoMark className="size-7 shrink-0 text-accent-text md:hidden" />
-        {title && <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight md:text-xl">{title}</h1>}
+        {title ? (
+          <VinylMark className="size-7 md:hidden" />
+        ) : (
+          <Logo className="md:hidden" />
+        )}
+        {title && <h1 className="min-w-0 flex-1 truncate text-xl font-bold md:text-2xl">{title}</h1>}
         {!title && <span className="flex-1" />}
         {actions}
         <IconButton
           label={attention ? t.nav.settingsUpdate : t.nav.settings}
           onClick={() => setSettingsOpen(true)}
-          className="-mr-2 md:hidden"
+          className="card -mr-1 md:hidden"
         >
-          <GearSixIcon size={22} />
+          <GearSixIcon size={20} />
           {attention && <span className="absolute top-2 right-2 size-2 rounded-full bg-accent ring-2 ring-bg" />}
         </IconButton>
       </div>
@@ -55,7 +59,7 @@ export function Section({ title, action, children, className }: { title: string;
   return (
     <section className={cn("flex flex-col gap-3", className)}>
       <div className="flex items-end justify-between gap-4 px-4 md:px-6">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-[22px] font-semibold">{title}</h2>
         {action}
       </div>
       {children}
@@ -71,7 +75,7 @@ export function BackButton({ fallback, label }: { fallback: string; label?: stri
     <button
       type="button"
       onClick={() => ((window.history.state as { idx?: number } | null)?.idx ? navigate(-1) : navigate(fallback))}
-      className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-fg-2 hover:bg-surface-3 hover:text-fg"
+      className="press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-2/70 px-3.5 text-sm font-medium text-fg-2 hover:bg-surface-3 hover:text-fg"
     >
       <ArrowLeftIcon size={16} /> {label ?? t.common.back}
     </button>
@@ -81,10 +85,33 @@ export function BackButton({ fallback, label }: { fallback: string; label?: stri
 export function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-      <span className="grid size-16 place-items-center rounded-[18px] bg-surface-3 text-fg-2">{icon}</span>
+      <span className="grid size-16 place-items-center rounded-[24px] bg-surface-3 text-fg-2">{icon}</span>
       <p className="text-lg font-semibold tracking-tight">{title}</p>
       <p className="max-w-[40ch] text-sm text-fg-2">{body}</p>
       {action}
+    </div>
+  );
+}
+
+/** Soft light behind a page's hero, taken from its cover (blurred once, drifting slowly), or the accent without one. */
+export function CoverGlow({ src }: { src?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 -top-24 h-[420px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_35%,transparent)]"
+    >
+      {src ? (
+        <div className="cover-aurora inset-[-10%]! opacity-70">
+          <img src={src} alt="" />
+          <img src={src} alt="" />
+        </div>
+      ) : (
+        <div className="aurora">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
     </div>
   );
 }

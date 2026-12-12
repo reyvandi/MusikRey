@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { Artwork } from "../components/Artwork";
 import { IconButton, PlayDisc } from "../components/IconButton";
-import { BackButton, EmptyState, PageHeader } from "../components/Page";
+import { BackButton, EmptyState, PageHeader, CoverGlow } from "../components/Page";
 import { SelectableTrackList } from "../components/Selection";
 import { TrackListSkeleton } from "../components/TrackList";
 import { useRemote } from "../hooks/useRemote";
@@ -57,21 +57,21 @@ export default function Album({ source = "album" }: { source?: "album" | "youtub
       <PageHeader title={title} actions={<BackButton fallback={paths.search} />} />
 
       <div className="relative">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-20 h-72 bg-linear-to-b from-accent-soft to-transparent" />
+        <CoverGlow src={album?.thumb} />
         <div className="relative flex flex-col items-center gap-5 px-4 pt-2 pb-6 md:flex-row md:items-end md:gap-6 md:px-6 md:pt-6">
           {album ? (
             <Artwork
               src={album.art}
               fallback={album.thumb}
               iconSize={64}
-              className="size-44 shrink-0 rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-52"
+              className="size-48 shrink-0 rounded-[28px] shadow-[0_30px_60px_-18px_rgb(0_0_0/0.75)] md:size-56"
             />
           ) : (
-            <span className="skeleton size-44 shrink-0 rounded-[18px] md:size-52" />
+            <span className="skeleton size-44 shrink-0 rounded-[24px] md:size-52" />
           )}
           <div className="flex min-w-0 flex-col items-center gap-2 text-center md:items-start md:text-left">
             {album?.kind && <span className="text-xs font-medium text-fg-2">{album.kind}</span>}
-            <h1 className="max-w-full text-[28px] leading-[1.1] font-bold tracking-tight break-words md:text-5xl">{title}</h1>
+            <h1 className="max-w-full text-[32px] leading-[1.05] font-semibold break-words md:text-5xl">{title}</h1>
             {album?.artist &&
               (album.artistId ? (
                 <Link to={paths.artist(album.artistId)} state={{ name: album.artist }} className="font-medium hover:underline">

@@ -13,11 +13,20 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
+/** MusicRey's mark: a small record in the accent gradient. */
+export function VinylMark({ className }: { className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn("grad relative grid shrink-0 place-items-center rounded-full shadow-[0_6px_18px_-6px_var(--accent)]", className)}>
+      <span className="size-[34%] rounded-full bg-bg" />
+    </span>
+  );
+}
+
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)}>
-      <LogoMark className="size-7 text-accent-text" />
-      <span className="text-[17px] font-semibold tracking-tight">musike</span>
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
+      <VinylMark className="size-8" />
+      <span className="text-[19px] font-bold tracking-tight">MusicRey</span>
     </span>
   );
 }

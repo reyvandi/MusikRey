@@ -84,7 +84,7 @@ function RailLink({ to, label, sub, end, children }: { to: string; label: string
       title={label}
       className={({ isActive }) =>
         cn(
-          "group flex items-center justify-center gap-3 rounded-[14px] p-1.5 transition-colors duration-200 wide:justify-start",
+          "group flex items-center justify-center gap-3 rounded-[20px] p-1.5 transition-colors duration-200 wide:justify-start",
           "hover:bg-surface-3 wide:pr-3",
           isActive && "wide:bg-surface-3",
         )
@@ -94,7 +94,7 @@ function RailLink({ to, label, sub, end, children }: { to: string; label: string
         <>
           <span
             className={cn(
-              "relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] transition-[box-shadow,transform] duration-200 ease-out-expo group-active:scale-95",
+              "relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[18px] transition-[box-shadow,transform] duration-200 ease-out-expo group-active:scale-95",
               isActive ? "ring-2 ring-accent ring-offset-2 ring-offset-surface-2" : "",
             )}
           >

@@ -62,7 +62,7 @@ function Choice({
       aria-checked={active}
       onClick={onClick}
       className={cn(
-        "flex h-11 items-center justify-between rounded-[12px] px-3 text-sm transition-colors",
+        "flex h-11 items-center justify-between rounded-[18px] px-3 text-sm transition-colors",
         active ? "bg-surface-3 text-fg" : "text-fg-2 hover:bg-surface-3 hover:text-fg",
       )}
     >

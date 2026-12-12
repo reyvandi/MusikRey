@@ -1,4 +1,5 @@
 import { MusicNotesIcon } from "@phosphor-icons/react";
+import type React from "react";
 import { useCallback, useState } from "react";
 import { cn } from "../lib/format";
 
@@ -54,6 +55,37 @@ function ArtworkImage({ src, fallback, alt = "", className, iconSize = 20 }: Pro
           <MusicNotesIcon size={iconSize} />
         </div>
       )}
+    </div>
+  );
+}
+
+interface VinylProps {
+  src?: string;
+  fallback?: string;
+  alt?: string;
+  className?: string;
+  iconSize?: number;
+  /** Turns while music plays; pausing freezes it where it is (no snap back). */
+  spinning?: boolean;
+  /** "slow" is the big player disc (16s a turn), "fast" the small ones (10s). */
+  speed?: "slow" | "fast";
+  /** Fine grooves read well on big discs only. */
+  grooves?: boolean;
+  hole?: boolean;
+  /** Something other than one cover (a playlist's collage). */
+  children?: React.ReactNode;
+}
+
+/** A cover as a record: round, with grooves, a still sheen and the centre hole. */
+export function Vinyl({ src, fallback, alt, className, iconSize, spinning = false, speed = "fast", grooves = false, hole = true, children }: VinylProps) {
+  return (
+    <div className={cn("vinyl shrink-0", className)}>
+      <div className={cn("vinyl-disc vinyl-spin", speed === "slow" && "vinyl-slow", spinning && "on")}>
+        {children ?? <Artwork src={src} fallback={fallback} alt={alt} iconSize={iconSize} className="size-full" />}
+        {grooves && <span className="vinyl-grooves" />}
+      </div>
+      <span className="vinyl-sheen" />
+      {hole && <span className="vinyl-hole" />}
     </div>
   );
 }

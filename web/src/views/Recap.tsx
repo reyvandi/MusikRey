@@ -23,7 +23,7 @@ const DAY_PARTS = [
 ] as const;
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cn("rounded-[20px] bg-surface-2 p-5 ring-1 ring-line md:p-6", className)}>{children}</section>;
+  return <section className={cn("rounded-[28px] bg-surface-2 p-5 ring-1 ring-line md:p-6", className)}>{children}</section>;
 }
 
 function CardTitle({ children }: { children: React.ReactNode }) {
@@ -43,7 +43,7 @@ function MonthBars({ minutes, locale, label }: { minutes: number[]; locale: stri
       <div aria-hidden="true" className="flex h-36 items-end gap-[2px]">
         {minutes.map((m, i) => (
           <div key={i} className="group relative flex h-full flex-1 flex-col items-center justify-end">
-            <span className="pointer-events-none absolute -top-1 z-10 -translate-y-full rounded-md bg-surface-4 px-2 py-1 text-xs whitespace-nowrap text-fg opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute -top-1 z-10 -translate-y-full rounded-lg bg-surface-4 px-2 py-1 text-xs whitespace-nowrap text-fg opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
               {month(i, "long")}: {label(m)}
             </span>
             <span
@@ -115,7 +115,7 @@ function RecapBody({ recap }: { recap: RecapData }) {
 
       {top && (
         <Card className="flex flex-col items-center gap-5 text-center md:flex-row md:text-left">
-          <Artwork src={top.track.art} fallback={top.track.thumb} iconSize={48} className="size-40 shrink-0 rounded-[16px] shadow-[0_16px_40px_rgb(0_0_0/0.35)]" />
+          <Artwork src={top.track.art} fallback={top.track.thumb} iconSize={48} className="size-40 shrink-0 rounded-[22px] shadow-[0_16px_40px_rgb(0_0_0/0.35)]" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium tracking-wide text-fg-3 uppercase">{r.topSong}</p>
             <p className="mt-1 text-2xl font-bold tracking-tight break-words">{top.track.title}</p>
@@ -138,10 +138,10 @@ function RecapBody({ recap }: { recap: RecapData }) {
                   type="button"
                   onClick={() => playList(tracks, i)}
                   aria-label={t.common.playX(x.track.title)}
-                  className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-surface-3"
+                  className="flex w-full items-center gap-3 rounded-2xl p-1.5 text-left transition-colors hover:bg-surface-3"
                 >
                   <span className="w-5 shrink-0 text-center font-mono text-sm font-semibold text-fg-2">{i + 1}</span>
-                  <Artwork src={x.track.thumb} className="size-11 shrink-0 rounded-[10px]" />
+                  <Artwork src={x.track.thumb} className="size-11 shrink-0 rounded-[14px]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{x.track.title}</span>
                     <span className="block truncate text-[13px] text-fg-2">{x.track.artist}</span>
@@ -187,7 +187,7 @@ function RecapBody({ recap }: { recap: RecapData }) {
                   <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{r.minutesShort(number(a.minutes))}</span>
                 </>
               );
-              const style = "flex w-full items-center gap-3 rounded-xl p-1.5";
+              const style = "flex w-full items-center gap-3 rounded-2xl p-1.5";
               return (
                 <li key={a.name}>
                   {a.artistId ? (

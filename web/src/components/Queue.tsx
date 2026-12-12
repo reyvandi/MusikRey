@@ -22,7 +22,7 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
   if (!current) {
     return (
       <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-        <span className="grid size-14 place-items-center rounded-[14px] bg-surface-3 text-fg-3">
+        <span className="grid size-14 place-items-center rounded-[20px] bg-surface-3 text-fg-3">
           <QueueIcon size={26} />
         </span>
         <p className="font-medium">{t.queue.emptyTitle}</p>
@@ -34,9 +34,9 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
   const row = (i: number, isCurrent: boolean) => {
     const track = queue[i];
     return (
-      <li key={`${track.id}-${i}`} className="group relative flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-surface-3">
-        <button type="button" onClick={() => jumpTo(i)} className="absolute inset-0 rounded-xl" aria-label={t.common.playX(track.title)} />
-        <Artwork src={track.thumb} className="pointer-events-none size-10 rounded-[8px]" />
+      <li key={`${track.id}-${i}`} className="group relative flex items-center gap-3 rounded-2xl px-2 py-1.5 hover:bg-surface-3">
+        <button type="button" onClick={() => jumpTo(i)} className="absolute inset-0 rounded-2xl" aria-label={t.common.playX(track.title)} />
+        <Artwork src={track.thumb} className="pointer-events-none size-10 rounded-[12px]" />
         <div className="pointer-events-none min-w-0 flex-1">
           <p className={cn("truncate text-sm font-medium", isCurrent ? "text-accent-text" : "text-fg")}>{track.title}</p>
           <p className="truncate text-xs text-fg-2">{track.artist}</p>
@@ -90,7 +90,7 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
         )}
       </section>
 
-      <label className="mx-2 flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2.5 ring-1 ring-line">
+      <label className="mx-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface-1 px-3 py-2.5 ring-1 ring-line">
         <span>
           <span className="block text-sm font-medium">{t.queue.autoRadio}</span>
           <span className="block text-xs text-fg-2">{t.queue.autoRadioBody}</span>

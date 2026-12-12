@@ -72,9 +72,9 @@ export function AddToPlaylistDialog() {
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="flex items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-surface-3"
+            className="flex items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-surface-3"
           >
-            <span className="grid size-11 place-items-center rounded-[10px] bg-accent-soft text-accent-text">
+            <span className="grid size-11 place-items-center rounded-[14px] bg-accent-soft text-accent-text">
               <PlusIcon size={20} />
             </span>
             <span className="font-medium">{t.nav.newPlaylist}</span>
@@ -92,9 +92,9 @@ export function AddToPlaylistDialog() {
                   void add(p.id, many ? tracks : tracks[0]);
                   close(null);
                 }}
-                className={cn("flex items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-surface-3", has && "opacity-60")}
+                className={cn("flex items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-surface-3", has && "opacity-60")}
               >
-                <Artwork src={p.tracks[0]?.thumb} className="size-11 rounded-[10px]" />
+                <Artwork src={p.tracks[0]?.thumb} className="size-11 rounded-[14px]" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{p.name}</span>
                   <span className="block text-sm text-fg-2">{t.common.tracks(p.tracks.length)}</span>

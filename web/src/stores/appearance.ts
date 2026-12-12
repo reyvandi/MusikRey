@@ -29,13 +29,13 @@ export const DEFAULT_APPEARANCE: Appearance = {
   homeFavorites: true,
 };
 
-/** Ready-made accents. "volt" is Musike's own. */
+/** Ready-made accents. "volt" is MusicRey's own violet (the id stays for saved settings); "sky" now holds the original Volt. */
 export const ACCENTS = [
   { id: "volt", color: DEFAULT_ACCENT },
   { id: "mint", color: "#34d399" },
   { id: "aqua", color: "#22d3ee" },
-  { id: "sky", color: "#60a5fa" },
-  { id: "violet", color: "#a78bfa" },
+  { id: "sky", color: "#c3ec52" },
+  { id: "violet", color: "#5b7cff" },
   { id: "pink", color: "#f472b6" },
   { id: "coral", color: "#fb7c5c" },
   { id: "amber", color: "#fbbf24" },
@@ -59,9 +59,19 @@ export function cleanAppearance(input: unknown): Appearance {
   return out;
 }
 
+// Before MusicRey the default accent was Volt (#c3ec52), saved as the accent of everyone who never picked one.
+// Read once as "default", so an update lands on MusicRey's blue; Volt stays one tap away in Settings.
+const OLD_DEFAULT_ACCENT = "#c3ec52";
+const MIGRATED_KEY = "musicrey:accent-migrated";
+
 function read(): Appearance {
   try {
-    return cleanAppearance(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+    const a = cleanAppearance(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+    if (!localStorage.getItem(MIGRATED_KEY)) {
+      localStorage.setItem(MIGRATED_KEY, "1");
+      if (a.accent === OLD_DEFAULT_ACCENT) a.accent = DEFAULT_ACCENT;
+    }
+    return a;
   } catch {
     return { ...DEFAULT_APPEARANCE };
   }

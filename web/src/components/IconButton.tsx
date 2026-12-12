@@ -20,8 +20,8 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButt
       aria-label={label}
       title={label}
       className={cn(
-        "relative grid shrink-0 place-items-center rounded-full transition-[transform,color,background-color] duration-200 ease-out-expo",
-        "hover:bg-surface-3 active:scale-[0.92] disabled:pointer-events-none disabled:opacity-35",
+        "relative grid shrink-0 place-items-center rounded-full transition-[transform,color,background-color] duration-300 ease-[var(--ease-spring)]",
+        "hover:bg-surface-3 active:scale-[0.88] active:duration-100 disabled:pointer-events-none disabled:opacity-35",
         active ? "text-accent-text" : "text-fg-2 hover:text-fg",
         sizes[size],
         className,
@@ -33,9 +33,9 @@ export const IconButton = forwardRef<HTMLButtonElement, Props>(function IconButt
   );
 });
 
-/** The primary play button: a solid Volt disc. */
-export const PlayDisc = forwardRef<HTMLButtonElement, Omit<Props, "active"> & { px?: number }>(function PlayDisc(
-  { label, className, children, px = 48, ...rest },
+/** The primary play button: a disc in the accent gradient, with a glow that breathes while music plays. */
+export const PlayDisc = forwardRef<HTMLButtonElement, Omit<Props, "active"> & { px?: number; playing?: boolean }>(function PlayDisc(
+  { label, className, children, px = 48, playing = false, ...rest },
   ref,
 ) {
   return (
@@ -46,14 +46,20 @@ export const PlayDisc = forwardRef<HTMLButtonElement, Omit<Props, "active"> & { 
       title={label}
       style={{ width: px, height: px }}
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-accent text-accent-ink",
-        "shadow-[inset_0_1px_0_rgb(255_255_255/0.45)] transition-transform duration-200 ease-out-expo",
-        "hover:scale-[1.04] active:scale-[0.95] disabled:opacity-40",
+        "relative isolate grid shrink-0 place-items-center rounded-full text-accent-ink",
+        "transition-transform duration-300 ease-[var(--ease-spring)]",
+        "hover:scale-[1.04] active:scale-[0.92] active:duration-100 disabled:opacity-40",
+        playing && "playing",
         className,
       )}
       {...rest}
     >
-      {children}
+      {px >= 56 && <span className="play-glow" />}
+      <span
+        className="absolute inset-0 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_10px_30px_-8px_var(--accent)]"
+        style={{ background: "var(--accent-grad)" }}
+      />
+      <span className="relative grid place-items-center">{children}</span>
     </button>
   );
 });

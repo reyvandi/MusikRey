@@ -21,7 +21,7 @@ export function Check({ on }: { on: boolean }) {
   return (
     <span
       className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-md ring-1 transition-colors",
+        "grid size-6 shrink-0 place-items-center rounded-lg ring-1 transition-colors",
         on ? "bg-accent text-accent-ink ring-accent" : "ring-line-strong",
       )}
     >
@@ -202,7 +202,7 @@ export function SelectableRow({
         if (!touch || pressedOn(art.current, e)) onToggle();
         else openMenu({ track, x: e.clientX, y: e.clientY, select: { selected, toggle: onToggle } });
       }}
-      className="group flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-2 md:px-3"
+      className="group flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-surface-2 md:px-3"
     >
       {(checks || !touch) && (
         <button
@@ -228,10 +228,10 @@ export function SelectableRow({
         aria-label={t.common.playX(track.title)}
         className="group/art relative shrink-0 select-none [-webkit-touch-callout:none]"
       >
-        <Artwork src={track.thumb} className="size-11 rounded-[10px]" />
+        <Artwork src={track.thumb} className="size-11 rounded-[14px]" />
         <span
           className={cn(
-            "absolute inset-0 grid place-items-center rounded-[10px] bg-black/45 text-white transition-opacity",
+            "absolute inset-0 grid place-items-center rounded-[14px] bg-black/45 text-white transition-opacity",
             isCurrent ? "opacity-100" : "opacity-0 group-hover/art:opacity-100 group-focus-visible/art:opacity-100",
           )}
         >

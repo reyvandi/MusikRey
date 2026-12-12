@@ -9,7 +9,7 @@ import { useAppearance } from "../stores/appearance";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
 import { ArtistLink } from "./ArtistLink";
-import { Artwork } from "./Artwork";
+import { Vinyl } from "./Artwork";
 import { Equalizer } from "./Brand";
 import { Check, pressedOn, SelectedCount, SelectionBar, Short } from "./Selection";
 
@@ -77,7 +77,8 @@ const TrackRow = memo(function TrackRow({
         menuAt(e);
       }}
       className={cn(
-        "group relative grid items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 select-none hover:bg-surface-2 md:px-3 [-webkit-touch-callout:none]",
+        "group relative grid items-center gap-3.5 rounded-full py-1.5 pr-1 pl-1.5 transition-[background-color,transform,box-shadow] duration-300 ease-[var(--ease-spring)] select-none hover:bg-[var(--card)] active:scale-[0.985] active:bg-[var(--card-2)] active:duration-100 md:px-3 [-webkit-touch-callout:none]",
+        isCurrent && "card bg-[var(--card-2)]! shadow-[inset_0_0_0_1px_var(--line-strong),0_10px_30px_-16px_var(--accent)]",
         checks
           ? showAlbum
             ? "grid-cols-[auto_auto_1fr_auto] md:grid-cols-[auto_28px_auto_1fr_auto_auto] lg:grid-cols-[auto_28px_auto_minmax(0,1.4fr)_minmax(0,1fr)_auto_auto]"
@@ -91,7 +92,7 @@ const TrackRow = memo(function TrackRow({
         type="button"
         onClick={selecting && onToggle ? onToggle : onPlay}
         aria-label={t.common.playX(track.title)}
-        className="absolute inset-0 rounded-xl focus-visible:outline-offset-[-2px]"
+        className="absolute inset-0 rounded-full focus-visible:outline-offset-[-2px]"
       />
 
       {checks && (
@@ -112,16 +113,11 @@ const TrackRow = memo(function TrackRow({
       </span>
 
       <div ref={art} className="pointer-events-none relative">
-        <Artwork src={track.thumb} className="size-11 rounded-[10px]" />
-        {isCurrent && (
-          <span className="absolute inset-0 grid place-items-center rounded-[10px] bg-black/45 md:hidden">
-            <Equalizer live={isPlaying} />
-          </span>
-        )}
+        <Vinyl src={track.thumb} spinning={isCurrent && isPlaying} className="size-12 shadow-[0_6px_14px_-6px_rgb(0_0_0/0.6)]" />
       </div>
 
       <div className="pointer-events-none min-w-0">
-        <p className={cn("truncate text-[15px] leading-tight font-medium", isCurrent ? "text-accent-text" : "text-fg")}>
+        <p className={cn("truncate text-[15px] leading-tight font-semibold", isCurrent ? "text-accent-text" : "text-fg")}>
           {track.title}
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-fg-2">
@@ -151,15 +147,21 @@ const TrackRow = memo(function TrackRow({
         </span>
       </div>
 
-      <button
-        type="button"
-        onClick={menuAt}
-        aria-label={t.trackList.moreFor(track.title)}
-        title={t.trackList.more}
-        className="relative z-10 grid size-9 place-items-center rounded-full text-fg-2 transition-[opacity,background-color] hover:bg-surface-3 hover:text-fg md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-      >
-        <DotsThreeIcon size={22} weight="bold" />
-      </button>
+      <div className="flex items-center">
+        {/* Phones: the playing track shows its equaliser, the others their length. */}
+        <span className="pointer-events-none pr-1 text-[13px] text-fg-3 tabular-nums md:hidden">
+          {isCurrent ? <Equalizer live={isPlaying} /> : track.duration ? formatTime(track.duration) : ""}
+        </span>
+        <button
+          type="button"
+          onClick={menuAt}
+          aria-label={t.trackList.moreFor(track.title)}
+          title={t.trackList.more}
+          className="relative z-10 grid size-9 place-items-center rounded-full text-fg-3 transition-[opacity,background-color] hover:bg-surface-3 hover:text-fg md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+        >
+          <DotsThreeIcon size={20} weight="bold" />
+        </button>
+      </div>
     </li>
   );
 });
@@ -269,7 +271,7 @@ export function TrackListSkeleton({ rows = 8 }: { rows?: number }) {
       {Array.from({ length: rows }, (_, i) => (
         <li key={i} className="flex items-center gap-3 px-2 py-1.5 md:px-3">
           <span className="hidden w-7 md:block" />
-          <span className="skeleton size-11 rounded-[10px]" />
+          <span className="skeleton size-11 rounded-[14px]" />
           <span className="flex flex-1 flex-col gap-2">
             <span className="skeleton h-3.5 rounded-full" style={{ width: `${46 + ((i * 17) % 38)}%` }} />
             <span className="skeleton h-3 rounded-full" style={{ width: `${22 + ((i * 11) % 20)}%` }} />

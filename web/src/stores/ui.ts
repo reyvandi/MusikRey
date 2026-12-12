@@ -87,7 +87,7 @@ export const useUi = create<UiState>((set, get) => ({
     document.documentElement.dataset.theme = theme;
     // The page background, so a palette (palettes.ts) colours the browser bar too; Musike's own as the fallback.
     const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg || (theme === "dark" ? "#0B0C0F" : "#E9EBEF"));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg || (theme === "dark" ? "#08070C" : "#F3F1F8"));
     desktop?.setTheme(theme);
     try {
       localStorage.setItem("musike:theme", theme);

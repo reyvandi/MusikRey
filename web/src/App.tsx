@@ -117,13 +117,15 @@ export default function App() {
           ref={main}
           className={cn(
             "scroll-area relative min-w-0 flex-1 overflow-y-auto md:rounded-[20px] md:bg-surface-1 md:ring-1 md:ring-line",
-            hasTrack ? "pb-[calc(152px+env(safe-area-inset-bottom))]" : "pb-[calc(88px+env(safe-area-inset-bottom))]",
+            hasTrack ? "pb-[calc(172px+env(safe-area-inset-bottom))]" : "pb-[calc(104px+env(safe-area-inset-bottom))]",
             "md:pb-0",
           )}
         >
           {legacy ? (
             <Navigate to={legacy} replace />
           ) : (
+            // Keyed by page, so every new page settles in with the MusicRey entrance (see .page-enter).
+            <div key={location.pathname} className="page-enter">
             <Routes>
               <Route path={paths.home} element={<Home />} />
               <Route path={paths.search} element={<Search />} />
@@ -140,6 +142,7 @@ export default function App() {
               <Route path="/playlist/:id" element={<Collection kind="playlist" />} />
               <Route path="*" element={<Home />} />
             </Routes>
+            </div>
           )}
         </main>
         {panelOpen && hasTrack && <SidePanel />}
@@ -149,7 +152,7 @@ export default function App() {
         <PlayerBar />
       ) : (
         <>
-          <MiniPlayer />
+          <MiniPlayer hidden={sheetOpen} />
           <TabBar />
         </>
       )}

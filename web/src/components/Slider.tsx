@@ -99,19 +99,27 @@ export function Slider({
       onKeyDown={onKeyDown}
       className={cn("group relative flex h-5 cursor-pointer touch-none items-center select-none", className)}
     >
-      <div ref={track} className="relative h-1 w-full overflow-hidden rounded-full bg-surface-4 transition-[height] duration-200 group-hover:h-1.5">
-        <div className="absolute inset-y-0 left-0 bg-fg-3/40" style={{ width: `${bufPct}%` }} />
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0 rounded-full transition-colors",
-            drag !== null ? "bg-accent" : "bg-fg group-hover:bg-accent",
-          )}
-          style={{ width: `${pct}%` }}
-        />
+      <div
+        ref={track}
+        className={cn(
+          "relative w-full overflow-hidden rounded-full bg-fg/12 transition-[height] duration-300 ease-[var(--ease-spring)] group-hover:h-1.5",
+          drag !== null ? "h-2" : "h-1",
+        )}
+      >
+        <div className="absolute inset-y-0 left-0 bg-fg/15" style={{ width: `${bufPct}%` }} />
+        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: "var(--accent-grad)" }} />
       </div>
+      {/* A soft light rides the end of the progress (the phone player's scrubber). */}
+      {showThumb && pct > 0 && (
+        <div
+          className="pointer-events-none absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent opacity-35 blur-md"
+          style={{ left: `${pct}%` }}
+        />
+      )}
       <div
         className={cn(
-          "pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg shadow-[0_1px_4px_rgb(0_0_0/0.4)] transition-opacity",
+          "pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_12px_var(--accent),0_1px_4px_rgb(0_0_0/0.4)] transition-[opacity,width,height] duration-300 ease-[var(--ease-spring)]",
+          drag !== null ? "size-4" : "size-3",
           showThumb || drag !== null ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
         )}
         style={{ left: `${pct}%` }}

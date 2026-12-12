@@ -2,14 +2,15 @@ import { DotsThreeIcon, MagnifyingGlassIcon, PauseIcon, PencilSimpleIcon, PlayIc
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Cover, type CoverKind } from "../components/Cover";
+import { Vinyl } from "../components/Artwork";
 import { NamePlaylistDialog } from "../components/Dialogs";
-import { IconButton, PlayDisc } from "../components/IconButton";
+import { IconButton } from "../components/IconButton";
 import { Modal } from "../components/Modal";
-import { EmptyState, PageHeader } from "../components/Page";
+import { EmptyState, PageHeader, CoverGlow } from "../components/Page";
 import { Action } from "../components/Selection";
 import { TrackList } from "../components/TrackList";
 import { useT } from "../i18n";
-import { shuffled } from "../lib/format";
+import { cn, shuffled } from "../lib/format";
 import { paths } from "../lib/routes";
 import type { Track } from "../lib/types";
 import { usePlayer } from "../player/player";
@@ -68,18 +69,21 @@ export default function Collection({ kind }: Props) {
       <PageHeader title={name} mobileOnly />
 
       <div className="relative">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-20 h-72 bg-linear-to-b from-accent-soft to-transparent" />
-        <div className="relative flex flex-col items-center gap-5 px-4 pt-2 pb-6 md:flex-row md:items-end md:gap-6 md:px-6 md:pt-10">
-          <Cover
-            kind={kind}
-            tracks={tracks}
-            iconSize={64}
-            className="size-44 shrink-0 rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-52"
-          />
-          <div className="flex min-w-0 flex-col items-center gap-2 text-center md:items-start md:text-left">
-            <span className="hidden text-xs font-medium text-fg-2 md:block">{label}</span>
-            <h1 className="max-w-full text-[28px] leading-[1.1] font-bold tracking-tight break-words md:text-5xl lg:text-6xl">{name}</h1>
-            <p className="font-mono text-[13px] text-fg-2">
+        <CoverGlow src={tracks[0]?.thumb} />
+        <div className="relative flex flex-col items-center gap-5 px-4 pt-4 pb-6 md:flex-row md:items-end md:gap-8 md:px-6 md:pt-10">
+          {/* The playlist as a record, in soft concentric halos. */}
+          <span className="relative grid size-[248px] shrink-0 place-items-center md:size-60">
+            <span aria-hidden="true" className="absolute inset-0 rounded-full border border-[var(--line)]" />
+            <span aria-hidden="true" className="absolute inset-[-18px] rounded-full border border-dashed border-[var(--line)] opacity-60" />
+            <span aria-hidden="true" className="absolute top-[-5px] left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_2px_var(--accent)]" />
+            <Vinyl grooves spinning={playing} speed="slow" className="size-[208px] shadow-[0_0_0_10px_rgb(255_255_255/0.035),0_0_0_22px_rgb(255_255_255/0.02),0_30px_60px_-18px_rgb(0_0_0/0.8)] md:size-52">
+              <Cover kind={kind} tracks={tracks} iconSize={64} className="size-full" />
+            </Vinyl>
+          </span>
+          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center md:items-start md:text-left">
+            <span className="text-[11px] font-bold tracking-[0.22em] text-accent-text uppercase">{label}</span>
+            <h1 className="grad-text max-w-full pb-1 text-[34px] leading-[1.05] font-extrabold tracking-[-1.2px] break-words md:text-5xl lg:text-6xl">{name}</h1>
+            <p className="text-[14px] text-fg-2 tabular-nums">
               {t.common.tracks(tracks.length)}
               {total > 0 && <> · {t.time.total(total)}</>}
             </p>
@@ -87,29 +91,28 @@ export default function Collection({ kind }: Props) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-4 pb-4 md:px-6">
-        <PlayDisc
-          label={playing ? t.common.pause : t.common.playX(name)}
-          px={56}
+      <div className="flex items-center justify-center gap-2.5 px-4 pb-5 md:justify-start md:px-6">
+        <button
+          type="button"
+          aria-label={playing ? t.common.pause : t.common.playX(name)}
           disabled={!tracks.length}
           onClick={() => (isThisPlaying ? toggle() : playList(tracks, 0))}
+          className={cn("press grad flex h-12 items-center gap-2 rounded-full pr-6 pl-5 text-[15px] font-semibold shadow-[0_14px_40px_-10px_var(--accent)] disabled:opacity-40", playing && "playing")}
         >
-          {playing ? <PauseIcon size={24} weight="fill" /> : <PlayIcon size={24} weight="fill" />}
-        </PlayDisc>
-        <IconButton
-          label={t.collection.shuffle}
-          size="lg"
+          {playing ? <PauseIcon size={18} weight="fill" /> : <PlayIcon size={18} weight="fill" />}
+          {playing ? t.common.pause : t.common.play}
+        </button>
+        <button
+          type="button"
           disabled={!tracks.length}
-          onClick={() => {
-            const order = shuffled(tracks);
-            playList(order, 0);
-          }}
+          onClick={() => playList(shuffled(tracks), 0)}
+          className="press card flex h-12 items-center gap-2 rounded-full pr-5 pl-4 text-[15px] font-semibold disabled:opacity-40"
         >
-          <ShuffleIcon size={24} />
-        </IconButton>
+          <ShuffleIcon size={18} /> {t.collection.shuffle}
+        </button>
         {kind === "playlist" && (
-          <IconButton label={t.collection.more} size="lg" onClick={() => setMoreOpen(true)}>
-            <DotsThreeIcon size={26} weight="bold" />
+          <IconButton label={t.collection.more} size="lg" onClick={() => setMoreOpen(true)} className="card size-12!">
+            <DotsThreeIcon size={22} weight="bold" />
           </IconButton>
         )}
       </div>
@@ -170,7 +173,7 @@ export default function Collection({ kind }: Props) {
                   setMoreOpen(false);
                   setRenaming(true);
                 }}
-                className="flex items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-surface-3"
+                className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left hover:bg-surface-3"
               >
                 <PencilSimpleIcon size={18} className="text-fg-2" /> {t.collection.rename}
               </button>
@@ -180,7 +183,7 @@ export default function Collection({ kind }: Props) {
                   setMoreOpen(false);
                   setConfirmDelete(true);
                 }}
-                className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-danger hover:bg-surface-3"
+                className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-danger hover:bg-surface-3"
               >
                 <TrashIcon size={18} /> {t.collection.deletePlaylist}
               </button>

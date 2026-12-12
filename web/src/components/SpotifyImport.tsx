@@ -170,7 +170,7 @@ export function SpotifyImport() {
       </div>
 
       {data && status !== "reading" && (
-        <div className="flex flex-col gap-3 rounded-[16px] bg-surface-1 p-4 ring-1 ring-line">
+        <div className="flex flex-col gap-3 rounded-[22px] bg-surface-1 p-4 ring-1 ring-line">
           <div>
             <p className="truncate text-sm font-medium" title={file}>
               {file}
@@ -195,7 +195,7 @@ export function SpotifyImport() {
                   ["failed", failed.length, t.spotify.failed],
                 ] as const
               ).map(([key, n, label]) => (
-                <li key={key} className="rounded-[12px] bg-surface-2 px-2 py-2.5">
+                <li key={key} className="rounded-[18px] bg-surface-2 px-2 py-2.5">
                   <span className="block font-mono text-lg font-semibold tabular-nums">{n}</span>
                   <span className="block text-xs text-fg-2">{label}</span>
                 </li>
@@ -215,7 +215,7 @@ export function SpotifyImport() {
                 <CaretDownIcon size={12} className={cn("transition-transform", showMissing && "rotate-180")} />
               </button>
               {showMissing && (
-                <ul className="scroll-area mt-2 max-h-48 overflow-y-auto rounded-[12px] bg-surface-2 p-2 text-[13px] text-fg-2">
+                <ul className="scroll-area mt-2 max-h-48 overflow-y-auto rounded-[18px] bg-surface-2 p-2 text-[13px] text-fg-2">
                   {missing.map((key) => {
                     const song = data.songs.get(key)!;
                     return (

@@ -65,10 +65,15 @@ export const pt: Messages = {
     startBody: "Procure qualquer música ou clipe do YouTube. Toca como áudio ou vídeo, sem anúncios.",
     seeAll: "Ver tudo",
     yourFavorites: "Suas favoritas",
+    tagline: "O que vamos ouvir?",
+    continueListening: "Continue ouvindo",
+    shuffleAll: "Tocar tudo aleatório",
   },
 
   library: {
     backup: "Backup da biblioteca (exportar ou importar)",
+    playlists: "Playlists",
+    playlistsCount: (n) => count(n, "playlist", "playlists"),
     newShort: "Nova",
     create: "Criar",
     playlistSub: (n) => `Playlist · ${count(n, "faixa", "faixas")}`,
@@ -84,7 +89,7 @@ export const pt: Messages = {
     title: (year) => `Sua retrospectiva ${year}`,
     minutesListened: "minutos ouvidos",
     summary: (tracks, artists, plays) => `${tracks} músicas de ${artists} artistas, em ${plays} reproduções.`,
-    since: (date) => `Contando desde ${date}, quando o Musike começou a registrar.`,
+    since: (date) => `Contando desde ${date}, quando o MusicRey começou a registrar.`,
     topSong: "Sua música do ano",
     topSongs: "Mais ouvidas",
     topArtists: "Artistas mais ouvidos",
@@ -106,7 +111,7 @@ export const pt: Messages = {
     year: "Ano",
     openFailed: "Não deu para abrir sua retrospectiva",
     emptyTitle: (year) => `Nada registrado em ${year} ainda`,
-    emptyBody: "O Musike conta cada música que você ouve por 30 segundos ou mais, a partir desta versão. Volte depois de alguns dias de música.",
+    emptyBody: "O MusicRey conta cada música que você ouve por 30 segundos ou mais, a partir desta versão. Volte depois de alguns dias de música.",
   },
 
   collection: {
@@ -199,7 +204,7 @@ export const pt: Messages = {
     cantPlay: (title, reason) => `Não foi possível tocar "${title}". ${reason}`,
     aTrack: "esta faixa",
     browserCantPlay: "O navegador não conseguiu reproduzir este formato.",
-    serverDown: "Servidor do Musike inacessível. Ele está rodando?",
+    serverDown: "Servidor do MusicRey inacessível. Ele está rodando?",
     streamFailed: "O YouTube parou de entregar esta faixa. Tente de novo daqui a pouco.",
     offline: "Você está sem internet. Conecte-se para ouvir música.",
     httpError: (status) => `Erro ${status}`,
@@ -218,6 +223,7 @@ export const pt: Messages = {
     closePanel: "Fechar painel",
     backToPlayer: "Voltar ao player",
     showQueue: "Ver fila",
+    timer: "Timer",
   },
 
   lyrics: {
@@ -303,7 +309,7 @@ export const pt: Messages = {
     list: "Buscar lista",
     youtubeLink: "Link do YouTube",
     ytPlaylistLink: "Playlist do YouTube",
-    ytPlaylistOpen: "Abra para tocar inteira ou salvar como playlist do Musike",
+    ytPlaylistOpen: "Abra para tocar inteira ou salvar como playlist do MusicRey",
     linkError: "Não foi possível abrir esse link. Confira se o vídeo é público.",
     failed: "A busca falhou",
     nothingFound: "Nada encontrado",
@@ -334,7 +340,7 @@ export const pt: Messages = {
     failed: "A busca falhou",
     emptyTitle: "Várias músicas de uma vez",
     emptyBody:
-      "O Musike busca cada uma e já seleciona o melhor resultado. Confira, troque o que vier errado e depois toque, favorite ou mande tudo para uma playlist.",
+      "O MusicRey busca cada uma e já seleciona o melhor resultado. Confira, troque o que vier errado e depois toque, favorite ou mande tudo para uma playlist.",
   },
 
   selection: {
@@ -424,12 +430,12 @@ export const pt: Messages = {
     toStable: "Voltar para Estável",
     updateTo: (version) => `Atualizar para ${version}`,
     check: "Verificar e atualizar",
-    noWinget: "O winget não está disponível. Instale o yt-dlp manualmente e reinicie o Musike.",
+    noWinget: "O winget não está disponível. Instale o yt-dlp manualmente e reinicie o MusicRey.",
     starting: "Iniciando",
     denoRole: "Resolve os desafios do YouTube",
     ffmpegRole: "Junta vídeo e áudio no modo HD",
     depMissingBefore: "Não encontrado. No terminal:",
-    depMissingAfter: "e reinicie o Musike.",
+    depMissingAfter: "e reinicie o MusicRey.",
   },
 
   customize: {
@@ -438,11 +444,11 @@ export const pt: Messages = {
     palette: "Paleta de cores",
     paletteDefault: "Padrão",
     colors: {
-      volt: "Volt",
+      volt: "MusicRey",
       mint: "Menta",
       aqua: "Água",
-      sky: "Céu",
-      violet: "Violeta",
+      sky: "Volt",
+      violet: "Elétrico",
       pink: "Rosa",
       coral: "Coral",
       amber: "Âmbar",
@@ -462,12 +468,12 @@ export const pt: Messages = {
 
   backup: {
     yourData: "Seus dados",
-    body: "Leve playlists, favoritas e histórico para outro computador ou para o app desktop: exporte um arquivo aqui e importe na outra instância do Musike.",
+    body: "Leve playlists, favoritas e histórico para outro computador ou para o app desktop: exporte um arquivo aqui e importe na outra instância do MusicRey.",
     export: "Exportar",
     exporting: "Exportando",
     import: "Importar",
     importing: "Importando",
-    pickFile: "Escolher arquivo de backup do Musike",
+    pickFile: "Escolher arquivo de backup do MusicRey",
     created: (playlists, favorites) =>
       `Backup criado: ${count(playlists, "playlist", "playlists")} e ${count(favorites, "favorita", "favoritas")}`,
     exportedAt: (date, time) => `Exportado em ${date} às ${time}`,
@@ -491,13 +497,13 @@ export const pt: Messages = {
     addedTracks: (n) => count(n, "faixa adicionada", "faixas adicionadas"),
     addedFavorites: (n) => count(n, "favorita", "favoritas"),
     unreadable: "Não foi possível ler o arquivo. Ele precisa ser um backup .musike.json.",
-    notBackup: "Este arquivo não é um backup do Musike.",
-    newer: "Backup feito por uma versão mais nova do Musike. Atualize o app para importar.",
+    notBackup: "Este arquivo não é um backup do MusicRey.",
+    newer: "Backup feito por uma versão mais nova do MusicRey. Atualize o app para importar.",
   },
 
   spotify: {
     title: "Importar do Spotify",
-    body: 'Traga suas playlists do Spotify: abra o Exportify, entre com o Spotify e clique em "Export All". Depois escolha o zip que ele salvar (ou qualquer um dos CSVs). O Musike encontra cada música no YouTube Music.',
+    body: 'Traga suas playlists do Spotify: abra o Exportify, entre com o Spotify e clique em "Export All". Depois escolha o zip que ele salvar (ou qualquer um dos CSVs). O MusicRey encontra cada música no YouTube Music.',
     open: "Abrir o Exportify",
     pick: "Escolher arquivo",
     pickLabel: "Escolha o zip ou os CSVs do Exportify",

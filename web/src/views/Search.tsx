@@ -276,7 +276,7 @@ export default function Search() {
           <Link
             to={paths.searchList}
             state={{ text }}
-            className="flex items-center gap-3 rounded-[16px] bg-accent-soft px-4 py-3 text-sm ring-1 ring-line transition-colors hover:bg-surface-3"
+            className="flex items-center gap-3 rounded-[22px] bg-accent-soft px-4 py-3 text-sm ring-1 ring-line transition-colors hover:bg-surface-3"
           >
             <ListBulletsIcon size={20} className="shrink-0 text-accent-text" />
             <span className="min-w-0 flex-1">
@@ -348,9 +348,9 @@ export default function Search() {
             {listId && (
               <Link
                 to={paths.youtubePlaylist(listId)}
-                className="flex w-full items-center gap-4 rounded-[16px] bg-surface-2 p-3 text-left ring-1 ring-line transition-colors hover:bg-surface-3"
+                className="flex w-full items-center gap-4 rounded-[22px] bg-surface-2 p-3 text-left ring-1 ring-line transition-colors hover:bg-surface-3"
               >
-                <span className="grid aspect-video w-28 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent-text md:w-36">
+                <span className="grid aspect-video w-28 shrink-0 place-items-center rounded-[14px] bg-accent-soft text-accent-text md:w-36">
                   <PlaylistIcon size={32} />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -369,9 +369,9 @@ export default function Search() {
               <button
                 type="button"
                 onClick={() => playTrack(linkTrack)}
-                className="flex w-full items-center gap-4 rounded-[16px] bg-surface-2 p-3 text-left ring-1 ring-line transition-colors hover:bg-surface-3"
+                className="flex w-full items-center gap-4 rounded-[22px] bg-surface-2 p-3 text-left ring-1 ring-line transition-colors hover:bg-surface-3"
               >
-                <Artwork src={linkTrack.thumb} className="aspect-video w-28 rounded-[10px] md:w-36" />
+                <Artwork src={linkTrack.thumb} className="aspect-video w-28 rounded-[14px] md:w-36" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 text-xs font-medium text-accent-text">
                     <LinkIcon size={14} /> {t.search.youtubeLink}

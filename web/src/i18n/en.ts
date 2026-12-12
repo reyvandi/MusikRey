@@ -81,10 +81,15 @@ export const en = {
     startBody: "Find any song or music video on YouTube. It plays as audio or video, with no ads.",
     seeAll: "See all",
     yourFavorites: "Your favorites",
+    tagline: "What shall we play?",
+    continueListening: "Continue listening",
+    shuffleAll: "Shuffle all",
   },
 
   library: {
     backup: "Library backup (export or import)",
+    playlists: "Playlists",
+    playlistsCount: (n: number) => count(n, "playlist", "playlists"),
     newShort: "New",
     create: "Create",
     playlistSub: (n: number) => `Playlist · ${count(n, "track", "tracks")}`,
@@ -100,7 +105,7 @@ export const en = {
     title: (year: number) => `Your ${year} in music`,
     minutesListened: "minutes listened",
     summary: (tracks: string, artists: string, plays: string) => `${tracks} songs by ${artists} artists, in ${plays} plays.`,
-    since: (date: string) => `Counted since ${date}, when Musike started keeping it.`,
+    since: (date: string) => `Counted since ${date}, when MusicRey started keeping it.`,
     topSong: "Your top song",
     topSongs: "Top songs",
     topArtists: "Top artists",
@@ -122,7 +127,7 @@ export const en = {
     year: "Year",
     openFailed: "Couldn't open your year in review",
     emptyTitle: (year: number) => `Nothing counted in ${year} yet`,
-    emptyBody: "Musike counts every song you listen to for 30 seconds or more, from this version on. Come back after a few days of music.",
+    emptyBody: "MusicRey counts every song you listen to for 30 seconds or more, from this version on. Come back after a few days of music.",
   },
 
   collection: {
@@ -216,7 +221,7 @@ export const en = {
     cantPlay: (title: string, reason: string) => `Couldn't play "${title}". ${reason}`,
     aTrack: "this track",
     browserCantPlay: "The browser couldn't play this format.",
-    serverDown: "Can't reach the Musike server. Is it running?",
+    serverDown: "Can't reach the MusicRey server. Is it running?",
     streamFailed: "YouTube stopped serving this track. Try it again in a moment.",
     offline: "You're offline. Connect to the internet to play music.",
     httpError: (status: number) => `Error ${status}`,
@@ -235,6 +240,7 @@ export const en = {
     closePanel: "Close panel",
     backToPlayer: "Back to the player",
     showQueue: "Show queue",
+    timer: "Timer",
   },
 
   lyrics: {
@@ -320,7 +326,7 @@ export const en = {
     list: "Search a list",
     youtubeLink: "YouTube link",
     ytPlaylistLink: "YouTube playlist",
-    ytPlaylistOpen: "Open it to play it whole or save it as a Musike playlist",
+    ytPlaylistOpen: "Open it to play it whole or save it as a MusicRey playlist",
     linkError: "Couldn't open this link. Check that the video is public.",
     failed: "Search failed",
     nothingFound: "Nothing found",
@@ -351,7 +357,7 @@ export const en = {
     failed: "Search failed",
     emptyTitle: "Many songs at once",
     emptyBody:
-      "Musike searches for each one and picks the best match. Check them, swap any that came out wrong, then play, favorite or send them all to a playlist.",
+      "MusicRey searches for each one and picks the best match. Check them, swap any that came out wrong, then play, favorite or send them all to a playlist.",
   },
 
   selection: {
@@ -441,12 +447,12 @@ export const en = {
     toStable: "Back to Stable",
     updateTo: (version: string) => `Update to ${version}`,
     check: "Check and update",
-    noWinget: "winget isn't available. Install yt-dlp manually and restart Musike.",
+    noWinget: "winget isn't available. Install yt-dlp manually and restart MusicRey.",
     starting: "Starting",
     denoRole: "Solves YouTube's challenges",
     ffmpegRole: "Merges video and audio in HD mode",
     depMissingBefore: "Not found. In a terminal:",
-    depMissingAfter: "and restart Musike.",
+    depMissingAfter: "and restart MusicRey.",
   },
 
   customize: {
@@ -455,11 +461,11 @@ export const en = {
     palette: "Color palette",
     paletteDefault: "Default",
     colors: {
-      volt: "Volt",
+      volt: "MusicRey",
       mint: "Mint",
       aqua: "Aqua",
-      sky: "Sky",
-      violet: "Violet",
+      sky: "Volt",
+      violet: "Electric",
       pink: "Pink",
       coral: "Coral",
       amber: "Amber",
@@ -479,12 +485,12 @@ export const en = {
 
   backup: {
     yourData: "Your data",
-    body: "Take your playlists, favorites and history to another computer or to the desktop app: export a file here and import it into the other Musike.",
+    body: "Take your playlists, favorites and history to another computer or to the desktop app: export a file here and import it into the other MusicRey.",
     export: "Export",
     exporting: "Exporting",
     import: "Import",
     importing: "Importing",
-    pickFile: "Choose a Musike backup file",
+    pickFile: "Choose a MusicRey backup file",
     created: (playlists: number, favorites: number) =>
       `Backup created: ${count(playlists, "playlist", "playlists")} and ${count(favorites, "favorite", "favorites")}`,
     exportedAt: (date: string, time: string) => `Exported on ${date} at ${time}`,
@@ -508,13 +514,13 @@ export const en = {
     addedTracks: (n: number) => count(n, "track added", "tracks added"),
     addedFavorites: (n: number) => count(n, "favorite", "favorites"),
     unreadable: "Couldn't read the file. It needs to be a .musike.json backup.",
-    notBackup: "This file isn't a Musike backup.",
-    newer: "This backup was made by a newer Musike. Update the app to import it.",
+    notBackup: "This file isn't a MusicRey backup.",
+    newer: "This backup was made by a newer MusicRey. Update the app to import it.",
   },
 
   spotify: {
     title: "Import from Spotify",
-    body: 'Bring your Spotify playlists: open Exportify, sign in with Spotify and click "Export All". Then pick the zip it saves (or any of its CSV files). Musike finds every song on YouTube Music.',
+    body: 'Bring your Spotify playlists: open Exportify, sign in with Spotify and click "Export All". Then pick the zip it saves (or any of its CSV files). MusicRey finds every song on YouTube Music.',
     open: "Open Exportify",
     pick: "Choose file",
     pickLabel: "Choose the Exportify zip or CSV files",

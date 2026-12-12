@@ -9,14 +9,14 @@ export type CoverKind = "playlist" | "favorites" | "history";
 export function Cover({ kind, tracks, className, iconSize = 40 }: { kind: CoverKind; tracks: Track[]; className?: string; iconSize?: number }) {
   if (kind === "favorites") {
     return (
-      <span className={cn("grid place-items-center bg-accent text-accent-ink", className)}>
+      <span className={cn("fav-grad grid place-items-center text-white", className)}>
         <HeartIcon size={iconSize} weight="fill" />
       </span>
     );
   }
   if (kind === "history") {
     return (
-      <span className={cn("grid place-items-center bg-surface-4 text-fg", className)}>
+      <span className={cn("grid place-items-center bg-surface-3 text-fg-2", className)}>
         <ClockCounterClockwiseIcon size={iconSize} />
       </span>
     );

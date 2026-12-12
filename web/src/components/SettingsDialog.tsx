@@ -194,7 +194,7 @@ export function SettingsDialog() {
         <section className="flex flex-col gap-3">
           <h3 className="text-xs font-medium text-fg-3">{t.settings.engine}</h3>
 
-          <div className="flex flex-col gap-4 rounded-[16px] bg-surface-1 p-4 ring-1 ring-line">
+          <div className="flex flex-col gap-4 rounded-[22px] bg-surface-1 p-4 ring-1 ring-line">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold tracking-tight">yt-dlp</p>
@@ -261,7 +261,7 @@ export function SettingsDialog() {
                 <pre
                   ref={logBox}
                   aria-live="polite"
-                  className="max-h-36 overflow-y-auto rounded-[10px] bg-bg p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-fg-2 scroll-area"
+                  className="max-h-36 overflow-y-auto rounded-[14px] bg-bg p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-fg-2 scroll-area"
                 >
                   {job.log.length ? job.log.join("\n") : t.settings.starting}
                 </pre>

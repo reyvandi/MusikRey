@@ -75,7 +75,8 @@ export function Transport({ big = false }: { big?: boolean }) {
       <PlayDisc
         label={p.status === "loading" ? t.common.stopLoading : p.status === "playing" ? t.common.pause : t.common.play}
         className="group/play"
-        px={big ? 72 : 40}
+        px={big ? 78 : 40}
+        playing={p.status === "playing"}
         onClick={p.toggle}
         disabled={!hasTrack}
       >
@@ -194,7 +195,7 @@ export function VolumePopover({ className }: { className?: string }) {
   );
 }
 
-export function FavoriteButton({ track, size = "md" }: { track: Track | null; size?: "sm" | "md" | "lg" }) {
+export function FavoriteButton({ track, size = "md", tone }: { track: Track | null; size?: "sm" | "md" | "lg"; tone?: "fav" }) {
   const isFavorite = useLibrary((s) => !!track && s.favorites.some((t) => t.id === track.id));
   const toggle = useLibrary((s) => s.toggleFavorite);
   const t = useT();
@@ -205,6 +206,7 @@ export function FavoriteButton({ track, size = "md" }: { track: Track | null; si
       size={size}
       disabled={!track}
       onClick={() => track && void toggle(track)}
+      className={tone === "fav" && isFavorite ? "text-[var(--fav)]! drop-shadow-[0_0_10px_var(--fav)]" : undefined}
     >
       <HeartIcon size={size === "lg" ? 24 : 19} weight={isFavorite ? "fill" : "regular"} />
     </IconButton>
