@@ -119,6 +119,9 @@ export const systemMedia: SystemMedia | null = null;
 /** What this build can do. The Android build has no video yet, no yt-dlp to manage, and retries expired streams. */
 export const capabilities = { video: true, engineSettings: true, retryOnError: false };
 
+/** Forgets a stream URL that failed (the phone build caches them; the server resolves every time). */
+export function forgetStream(_url: string) {}
+
 /** Media elements hide the HTTP error body; fetch it to show the real reason. */
 export async function explainStreamError(url: string): Promise<{ message: string; code?: ErrorCode }> {
   const t = getT();

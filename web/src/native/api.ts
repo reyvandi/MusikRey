@@ -153,6 +153,9 @@ export const api: MusikeApi = {
   },
 };
 
+/** A stream URL that failed is never handed out again: the next try asks YouTube afresh. */
+export const forgetStream = (url: string) => forgetUrl(url);
+
 /** On the phone, the media element plays YouTube's stream directly: resolved here, no proxy needed. */
 export const streamSource = (id: string): Promise<string> => resolveAudio(id).then((r) => r.url);
 

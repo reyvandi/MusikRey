@@ -111,7 +111,10 @@ export function resolveAudio(id: string, opts: { skipLocal?: boolean } = {}): Pr
     if (!ios) return resolveLocal(id);
   }
   const hit = cache.get(id);
-  if (hit && hit.expiresAt - Date.now() > 60_000) return Promise.resolve(hit);
+  if (hit && hit.expiresAt - Date.now() > 60_000) {
+    notePlayback(id, { source: "cache (resolved earlier)", resolvedAt: Date.now() });
+    return Promise.resolve(hit);
+  }
   let job = inflight.get(id);
   if (!job) {
     job = resolve(id).finally(() => inflight.delete(id));

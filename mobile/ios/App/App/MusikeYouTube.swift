@@ -106,16 +106,49 @@ final class MusikeYouTube: NSObject, WKScriptMessageHandler {
                 ])
                 return
             }
-            MusikeAudio.remember(url: url, duration: Double(Self.int(details["lengthSeconds"])))
-            done([
-                "url": url,
-                "mime": best["mimeType"] as? String ?? "audio/mp4",
-                "title": details["title"] as? String ?? "",
-                "duration": Self.int(details["lengthSeconds"]),
-                "client": client.name,
-                "tried": note.joined(separator: ", "),
-            ])
+            // MusicRey: YouTube sometimes hands out a URL and then refuses to serve it (a client it has started to
+            // block, or one that wants a proof-of-origin token past the first megabytes). Ask for a few bytes from
+            // the middle of the file first; a refusal moves on to the next client instead of a dead player.
+            let length = Self.int(best["contentLength"])
+            Self.probe(url, from: length > 0 ? min(length / 2, 4_000_000) : 0) { [weak self] ok, probeNote in
+                guard let self else { return }
+                let checked = note.dropLast() + ["\(client.name)=OK, stream \(probeNote)"]
+                guard ok else {
+                    self.tryClient(
+                        videoId: videoId, visitorData: visitorData, lang: lang, region: region,
+                        at: index + 1, tried: Array(checked), done: done
+                    )
+                    return
+                }
+                MusikeAudio.remember(url: url, duration: Double(Self.int(details["lengthSeconds"])))
+                done([
+                    "url": url,
+                    "mime": best["mimeType"] as? String ?? "audio/mp4",
+                    "title": details["title"] as? String ?? "",
+                    "duration": Self.int(details["lengthSeconds"]),
+                    "client": client.name,
+                    "tried": checked.joined(separator: ", "),
+                ])
+            }
         }
+    }
+
+    /// MusicRey: whether YouTube serves this stream: 2 KB from `offset`, with a 6-second limit. A network error that
+    /// isn't YouTube's answer (timeout, no route) counts as served, so a slow connection doesn't lose every client.
+    private static func probe(_ url: String, from offset: Int, done: @escaping (Bool, String) -> Void) {
+        guard let target = URL(string: url) else {
+            done(false, "bad url")
+            return
+        }
+        var request = URLRequest(url: target, timeoutInterval: 6)
+        request.setValue("bytes=\(offset)-\(offset + 2047)", forHTTPHeaderField: "Range")
+        URLSession(configuration: .ephemeral).dataTask(with: request) { _, response, error in
+            if let code = (response as? HTTPURLResponse)?.statusCode {
+                done((200..<300).contains(code), "\(code)")
+            } else {
+                done(true, "unchecked (\((error as NSError?)?.code ?? 0))")
+            }
+        }.resume()
     }
 
     private func playerBody(
